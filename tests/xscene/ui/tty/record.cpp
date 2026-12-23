@@ -243,6 +243,28 @@ TEST(TerminalRecording, TheFirstLineIsF3UnlessThePositionWasAsked)
     EXPECT_EQ(asked.run({"a\r", "\x1b[1;5R", "b", "\x1d"}), (std::vector<std::string>{"text:a", "enter", "text:b"})); // xstyle: ignore LU-ANSI (input of the test)
 }
 
+TEST(TerminalRecording, AQuestionCutBetweenTwoReadsIsHeard)
+{
+    Recording recording;
+    recording.pty.answers = {{"\x1b[6", false}, {"n", true}}; // xstyle: ignore LU-ANSI (input of the test)
+
+    EXPECT_EQ(recording.run({"a\r", "c\r", "\x1b[1;5R", "b", "\x1d"}), // xstyle: ignore LU-ANSI (input of the test)
+        (std::vector<std::string>{"text:a", "enter", "text:c", "enter", "text:b"}));
+}
+
+TEST(TerminalRecording, AnAnswerWaitsForItsEnd)
+{
+    Recording recording;
+    recording.terminal.type("\x1b]11;rgb:ff");
+    recording.terminal.idle();
+    recording.terminal.type("ff/ffff/ffff");
+    recording.terminal.idle();
+    recording.terminal.type("\x1b"); // alone in its read, but not the Escape key
+    recording.terminal.idle();
+
+    EXPECT_TRUE(recording.run({"\\", "\x1d"}).empty());
+}
+
 TEST(TerminalRecording, AColourIsNotAStep)
 {
     Recording recording;

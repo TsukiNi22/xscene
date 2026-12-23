@@ -33,7 +33,7 @@ endif()
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_desktop) # fakes of the tests
 endif()
-find_package(libx 0.6 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
+find_package(libx 0.7 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
 
 # Ccache
 find_program(CCACHE_PROGRAM ccache)
@@ -121,7 +121,6 @@ set(SRC_SHARED
 
     ## Ui (sub-part: tty)
     src/xscene/ui/tty/Tty.cpp
-    src/xscene/ui/tty/ReplyFilter.cpp
     src/xscene/ui/tty/record.cpp
 )
 

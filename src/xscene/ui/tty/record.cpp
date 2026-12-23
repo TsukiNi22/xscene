@@ -21,7 +21,6 @@ File Description:
 #define _Attribute
 #define _IOManip
 #include <utils/utils.hpp>
-#include "xscene/ui/tty/ReplyFilter.hpp"
 #include "xscene/ui/tty/record.hpp"
 #include <x/term/tui/input/KeyParser.hpp>
 #include <x/term/tui/input/Key.hpp>
@@ -40,7 +39,8 @@ File Description:
 static constexpr char STOP = '\x1d'; // Ctrl+]
 static constexpr std::size_t KEPT = 4096; // bytes of output looked at
 static constexpr std::chrono::milliseconds TICK{10}; // waited for the shell, then for the keys
-static constexpr std::size_t REPLY_TICKS = 25; // without a key before the start of a reply is taken as typed
+static constexpr std::size_t REPLY_TICKS = 25; // without a key before an unfinished sequence is taken as typed
+static constexpr std::string_view POSITION_ASKED = "\x1b[6n"; // xstyle: ignore LU-ANSI (searched, not written)
 static constexpr const char* TITLE = "\x1b]0;REC - Ctrl+] stops the recording\x07";
 static constexpr std::array<std::string_view, 5> PROMPTS = {"password", "passphrase", "mot de passe", "passwort", "passcode"};
 
@@ -111,16 +111,26 @@ class Relay {
         const xscene::macro::LineStateSource& _lineState;
         const xscene::macro::Clock& _now;
         x::term::KeyParser _parser;
-        xscene::ui::tty::ReplyFilter _replies;
         std::string _output; // the last bytes of the shell
         std::string _echo; // what it wrote since the typing of a line started
         std::chrono::steady_clock::time_point _last; // key typed
         std::size_t _reads = 0; // of the keyboard which gave characters to this line
-        std::size_t _waited = 0; // ticks without a key while something is held
+        std::size_t _waited = 0; // ticks without a key while a sequence is not finished
+        bool _escape = false; // ESC came alone: the Escape key
         bool _retitle = true;
         bool _started = false; // a key was typed
 
         // ------------ Function ---------- //
+        // The position of the cursor asked by the shell: its answer may read like F3 with a modifier
+        inline void questions_(std::string_view bytes)
+        {
+            // A question may be cut between two reads
+            std::string seen = this->_output.substr(this->_output.size() - std::min(this->_output.size(), POSITION_ASKED.size() - 1));
+            seen += bytes;
+            for (std::size_t at = seen.find(POSITION_ASKED); at != std::string::npos; at = seen.find(POSITION_ASKED, at + 1))
+                this->_parser.expectPosition();
+        }
+
         // A full screen application is shown: what it does not echo is not a password
         _nodiscard inline bool full_screen_(void) const
         {
@@ -183,7 +193,7 @@ bool Relay::output(void)
     }
     const std::string_view bytes(buffer.data(), count);
     this->_terminal.write(bytes);
-    this->_replies.shown(bytes);
+    this->questions_(bytes);
     this->_output += bytes;
     if (this->_output.size() > KEPT) this->_output.erase(0, this->_output.size() - KEPT);
     if (this->_reads != 0 && this->_echo.size() < KEPT) this->_echo += bytes;
@@ -224,24 +234,21 @@ bool Relay::input(std::string_view bytes)
         const bool hidden = this->hidden_();
         this->_pty.write(kept);
         this->_waited = 0;
-        // The shell gets everything, the answers of the terminal are kept out of the keys only
-        this->events(this->_parser.feed(this->_replies.feed(kept)), hidden);
+        // With something pending, it ends an answer of the terminal ("ESC \")
+        this->_escape = kept == "\x1b" && !this->_parser.pending();
+        // The shell gets everything, the parser keeps the answers of the terminal out of the keys
+        this->events(this->_parser.feed(kept), hidden);
     }
     return stop == std::string_view::npos;
 }
 
 void Relay::idle(void)
 {
-    std::vector<x::term::Event> typed;
-
+    if (!this->_parser.pending()) return;
     // A lone ESC is the Escape key at once, the start of a longer sequence gets more time
-    if (this->_replies.holding()) {
-        if (!this->_replies.lone() && ++this->_waited < REPLY_TICKS) return;
-        typed = this->_parser.feed(this->_replies.release());
-    }
-    if (this->_parser.pending())
-        for (const x::term::Event& event: this->_parser.flush())
-            typed.push_back(event);
+    if (!this->_escape && ++this->_waited < REPLY_TICKS) return;
+
+    const std::vector<x::term::Event> typed = this->_parser.flush();
     if (!typed.empty()) this->events(typed, this->hidden_());
 }
 
