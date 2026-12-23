@@ -159,7 +159,7 @@ TEST(Loader, MacrosRunAfterTheirItem)
 
     scene.macros = {{"last", "", {"enter"}}, {"first", "terminal:1", {"enter"}}, {"lost", "app:none", {"enter"}}};
     bench.loader.onProgress([&order](const xscene::apply::ItemReport& item) {order.push_back(item.label);});
-    bench.loader.onMacro([](const xscene::scene::Macro& macro) {
+    bench.loader.onMacro([](const xscene::scene::Macro& macro, const std::optional<std::uint64_t>) {
         return xscene::apply::ItemReport{"macro " + macro.name, xscene::apply::ItemStatus::Done, ""};
     });
     const xscene::apply::LoadReport report = bench.loader.load(scene, false);

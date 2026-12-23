@@ -85,3 +85,13 @@ TEST(DesktopEntry, NoExecNoCommand)
 {
     EXPECT_TRUE(xscene::app::exec_commands(entry(""), {"a"}).empty());
 }
+
+TEST(DesktopEntry, TurnedOffAtTheStart)
+{
+    const std::string entry = "[Desktop Entry]\nType=Application\nName=Sync\nExec=sync\n";
+
+    EXPECT_TRUE(xscene::app::parse_desktop_entry("sync", entry)->autostart);
+    EXPECT_FALSE(xscene::app::parse_desktop_entry("sync", entry + "X-GNOME-Autostart-enabled=false\n")->autostart);
+    // An override may only say it is hidden
+    ASSERT_TRUE(xscene::app::parse_desktop_entry("sync", "[Desktop Entry]\nHidden=true\n").has_value());
+}

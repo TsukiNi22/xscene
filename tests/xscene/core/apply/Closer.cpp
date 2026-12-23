@@ -113,3 +113,25 @@ TEST(Closer, WhatIsProtectedOrReusedIsNotTouched)
     EXPECT_TRUE(bench.desktop.closed.empty());
     EXPECT_TRUE(bench.processes.killed.empty());
 }
+
+TEST(Closer, NamedTakesTheWindowsAndTheHiddenPrograms)
+{
+    CloserBench bench;
+
+    (void)bench.desktop.open("browser", 40);
+    (void)bench.desktop.open("editor", 10);
+    (void)bench.desktop.open("music", 20);
+    bench.processes.add(40, 1, "browser");
+    bench.processes.add(41, 40, "browser"); // a part of the one with a window
+    bench.processes.add(50, 1, "updater");
+    bench.processes.add(51, 50, "updater"); // closed by its parent
+    bench.processes.add(20, 1, "music");
+
+    const std::vector<xscene::apply::Target> targets = bench.closer.named({"browser", "updater", "music"});
+    ASSERT_EQ(targets.size(), 2U); // music is protected
+    EXPECT_EQ(targets[0].app, "browser");
+    EXPECT_NE(targets[0].window, 0U);
+    EXPECT_EQ(targets[1].pid, 50);
+    EXPECT_EQ(targets[1].window, 0U);
+    EXPECT_TRUE(bench.closer.named({}).empty());
+}

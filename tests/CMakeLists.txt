@@ -56,6 +56,13 @@ set(SRC
     xscene/core/apply/Session.cpp
     xscene/core/apply/Snapshot.cpp
 
+    ## Core (sub-part: macro)
+    xscene/core/macro/Step.cpp
+    xscene/core/macro/Player.cpp
+
+    ## Core (sub-part: startup)
+    xscene/core/startup/XdgStartup.cpp
+
     ## Core (sub-part: settings)
     xscene/core/settings/Settings.cpp
 
@@ -80,6 +87,7 @@ if(XSCENE_GUI)
         xscene/ui/gui/texts.cpp
         xscene/ui/gui/MainWindow.cpp
         xscene/ui/gui/ClosingDialog.cpp
+        xscene/ui/gui/LoginDialog.cpp
     )
 endif()
 

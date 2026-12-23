@@ -18,9 +18,12 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+#define _Exception
+#include <utils/utils.hpp>
 #include "fakes/ManagerBench.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -260,4 +263,48 @@ TEST(Cli, SnapshotAsksBeforeItReplaces)
     EXPECT_EQ(bench.ask(request), 0);
     EXPECT_FALSE(bench.manager.contains("other"));
     EXPECT_TRUE(holds(bench.out, "app editor"));
+}
+
+TEST(Cli, StartupEntriesAreDisabledAndPutBack)
+{
+    CliBench bench;
+    xscene::ui::cli::Request request;
+
+    std::filesystem::create_directories(bench.sandbox.path("system"));
+    std::ofstream(bench.sandbox.path("system/sync.desktop")) << "[Desktop Entry]\nType=Application\nName=Sync\nExec=sync\n";
+    EXPECT_EQ(bench.run("startup"), 0);
+    EXPECT_TRUE(holds(bench.out, "on   sync"));
+
+    request.command = "startup";
+    request.targets = {"disable", "sync"};
+    EXPECT_EQ(bench.ask(request), 0);
+    EXPECT_EQ(bench.run("startup"), 0);
+    EXPECT_TRUE(holds(bench.out, "disabled by xscene"));
+    EXPECT_EQ(bench.run("startup", "restore"), 0);
+    EXPECT_TRUE(holds(bench.out, "put back: sync"));
+    EXPECT_THROW((void)bench.run("startup", "erase"), utils::exception::IException);
+    EXPECT_THROW((void)bench.run("startup", "disable"), utils::exception::IException);
+}
+
+TEST(Cli, TheLoginRulesCloseWithoutForcing)
+{
+    CliBench bench;
+    xscene::ui::cli::Request request;
+    xscene::settings::Settings settings;
+
+    EXPECT_EQ(bench.run("login"), 0);
+    EXPECT_TRUE(holds(bench.out, "nothing to close"));
+    EXPECT_EQ(bench.run("login", "cancel"), 0);
+
+    (void)bench.desktop.open("browser", 40);
+    settings.loginClose = {"browser"};
+    xscene::settings::save_settings(bench.sandbox.path("config/settings.toml"), settings);
+    request.command = "login";
+    request.dryRun = true;
+    EXPECT_EQ(bench.ask(request), 0);
+    EXPECT_TRUE(bench.desktop.closed.empty());
+
+    EXPECT_EQ(bench.run("login"), 0);
+    EXPECT_EQ(bench.desktop.closed.size(), 1U);
+    EXPECT_TRUE(bench.processes.killed.empty());
 }

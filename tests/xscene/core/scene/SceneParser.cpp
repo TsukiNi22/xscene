@@ -89,6 +89,7 @@ TEST(SceneParser, TheErrorNamesTheKey)
     EXPECT_NE(refusal(R"({"terminal": [{"split": [{"direction": "left"}]}]})").find("split[0].direction"), std::string::npos);
     EXPECT_NE(refusal(R"({"terminal": [{"tmux": "a:b"}]})").find("tmux"), std::string::npos);
     EXPECT_NE(refusal(R"({"macro": [{"name": "empty"}]})").find("macro[0].keys"), std::string::npos);
+    EXPECT_NE(refusal(R"({"macro": [{"keys": ["ctrl+nothing"]}]})").find("macro[0].keys"), std::string::npos);
 }
 
 TEST(SceneParser, WrongTypesAreRefused)

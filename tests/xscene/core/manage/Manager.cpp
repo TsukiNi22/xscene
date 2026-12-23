@@ -224,3 +224,31 @@ TEST(Manager, NothingIsSavedWithoutADesktop)
     bench.manager.setAutoSnapshot(true);
     EXPECT_TRUE(bench.manager.settings().autoSnapshot);
 }
+
+TEST(Manager, TheLoginRulesNameWhatIsClosed)
+{
+    xscene::testing::ManagerBench bench;
+
+    (void)bench.desktop.open("browser", 40);
+    bench.processes.add(40, 1, "browser");
+    EXPECT_TRUE(bench.manager.loginTargets().empty());
+
+    xscene::settings::Settings settings;
+    settings.loginClose = {"browser"};
+    xscene::settings::save_settings(bench.sandbox.path("config/settings.toml"), settings);
+    const std::vector<xscene::apply::Target> targets = bench.manager.loginTargets();
+    ASSERT_EQ(targets.size(), 1U);
+    EXPECT_EQ(targets[0].app, "browser");
+    EXPECT_TRUE(bench.desktop.closed.empty());
+}
+
+TEST(Manager, TheLoginCountdownCanBeCancelled)
+{
+    xscene::testing::ManagerBench bench;
+    int ticks = 0;
+
+    bench.manager.cancelLogin(); // of no countdown: forgotten
+    EXPECT_TRUE(bench.manager.waitLogin([&ticks](const int) {++ticks;}));
+    EXPECT_EQ(ticks, xscene::settings::Settings{}.loginDelay);
+    EXPECT_FALSE(bench.manager.waitLogin([&bench](const int) {bench.manager.cancelLogin();}));
+}

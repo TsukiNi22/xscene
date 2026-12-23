@@ -21,13 +21,14 @@ File Description:
     #define XSCENE_TESTS_MANAGERBENCH_H
     //----------------------------------------------------------------//
     /* INCLUDE */
-    #include "xscene/core/manage/Manager.hpp"   // xscene::manage::Manager
-    #include "Fakes.hpp"                        // xscene::testing::FakeLauncher, FakeDesktop, FakeProcesses
-    #include <x/testkit/Sandbox.hpp>            // x::testkit::Sandbox
-    #include <optional>                         // std::optional
-    #include <fstream>                          // std::ofstream
-    #include <chrono>                           // std::chrono::milliseconds
-    #include <string>                           // std::string
+    #include "xscene/core/startup/XdgStartup.hpp" // xscene::startup::XdgStartup
+    #include "xscene/core/manage/Manager.hpp"     // xscene::manage::Manager
+    #include "Fakes.hpp"                          // xscene::testing::FakeLauncher, FakeDesktop, FakeKeyboard, FakeProcesses
+    #include <x/testkit/Sandbox.hpp>              // x::testkit::Sandbox
+    #include <optional>                           // std::optional
+    #include <fstream>                            // std::ofstream
+    #include <chrono>                             // std::chrono::milliseconds
+    #include <string>                             // std::string
 
 namespace xscene::testing { // namespace start
 
@@ -37,10 +38,12 @@ struct ManagerBench {
     x::testkit::Sandbox sandbox;
     xscene::testing::FakeLauncher launcher;
     xscene::testing::FakeDesktop desktop;
+    xscene::testing::FakeKeyboard keyboard;
     xscene::testing::FakeProcesses processes;
     bool tmux = false; // the application runs inside a session of tmux
+    xscene::startup::XdgStartup startup{{sandbox.path("autostart"), {sandbox.path("system")}, sandbox.path("state") / "startup"}};
     xscene::manage::Manager manager{
-        {launcher, desktop, processes, [this](std::string_view name) -> std::optional<std::string> {
+        {launcher, desktop, keyboard, processes, startup, [this](std::string_view name) -> std::optional<std::string> {
             // The applications of the computer are not looked at
             if (name == "XDG_DATA_DIRS") return this->sandbox.path("data").string();
             if (name == "EDITOR") return "ed";

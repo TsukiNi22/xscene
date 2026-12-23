@@ -67,6 +67,15 @@ TEST(Request, TheCommandsOfTheSession)
     EXPECT_THROW((void)parse({"restore", "work"}), utils::exception::IException);
 }
 
+TEST(Request, TheCommandsOfTheStart)
+{
+    EXPECT_TRUE(parse({"startup"}).targets.empty());
+    EXPECT_EQ(parse({"startup", "disable", "sync"}).targets, (std::vector<std::string>{"disable", "sync"}));
+    EXPECT_EQ(parse({"login", "cancel"}).targets, std::vector<std::string>{"cancel"});
+    EXPECT_EQ(parse({"login"}).command, "login");
+    EXPECT_THROW((void)parse({"login", "on", "off"}), utils::exception::IException);
+}
+
 TEST(Request, WhatIsNotACommandIsRefused)
 {
     EXPECT_THROW((void)parse({"fly"}), utils::exception::IException);
@@ -79,5 +88,5 @@ TEST(Request, EveryCommandIsCompleted)
     const x::app::Completion completion = xscene::ui::cli::completion();
 
     EXPECT_EQ(completion.program, "xscene");
-    EXPECT_EQ(completion.commands.size(), 13U);
+    EXPECT_EQ(completion.commands.size(), 15U);
 }

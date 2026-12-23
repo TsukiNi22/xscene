@@ -22,6 +22,7 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #include "xscene/core/system/IProcesses.hpp"  // xscene::system::IProcesses
+    #include "xscene/core/system/IKeyboard.hpp"   // xscene::system::IKeyboard
     #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
     #include <functional>                         // std::function
@@ -88,6 +89,7 @@ class FakeDesktop final: public xscene::system::IDesktop {
         bool reachable = true;
         bool refuses = false; // place and move fail
         std::set<std::uint64_t> kept; // windows which refuse to close
+        bool activates = true; // false: the focus is not given
         std::uint64_t next = 1;
 
         // ------------ Function ---------- //
@@ -101,7 +103,17 @@ class FakeDesktop final: public xscene::system::IDesktop {
         std::string name(void) const override                   {return "fake";};
         std::string error(void) const override                  {return this->reachable ? "" : "no desktop";};
         std::vector<xscene::system::Window> list(void) override {return this->windows;};
-        bool activate(const std::uint64_t) override             {return true;};
+        bool activate(const std::uint64_t id) override
+        {
+            if (this->activates) this->focus(id);
+            return true;
+        }
+
+        void focus(const std::uint64_t id)
+        {
+            for (xscene::system::Window& window: this->windows)
+                window.focused = window.id == id;
+        }
 
         bool place(const std::uint64_t id, const x::desktop::Rect& frame) override
         {
@@ -123,6 +135,33 @@ class FakeDesktop final: public xscene::system::IDesktop {
             if (this->kept.contains(id)) return true;
             std::erase_if(this->windows, [id](const xscene::system::Window& window) {return window.id == id;});
             return true;
+        }
+};
+
+// Records what would be typed
+class FakeKeyboard final: public xscene::system::IKeyboard {
+    public:
+        std::vector<std::vector<std::string>> pressed;
+        std::vector<std::string> typed;
+        std::function<void(void)> onSend; // plays the part of the application
+        bool usable = true;
+
+        // ------------ Function ---------- //
+        bool available(void) override          {return this->usable;};
+        std::string error(void) const override {return this->usable ? "" : "no keyboard";};
+
+        bool press(const std::vector<std::string>& keys) override
+        {
+            this->pressed.push_back(keys);
+            if (this->onSend) this->onSend();
+            return this->usable;
+        }
+
+        bool type(std::string_view text) override
+        {
+            this->typed.emplace_back(text);
+            if (this->onSend) this->onSend();
+            return this->usable;
         }
 };
 
