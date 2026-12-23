@@ -1,0 +1,60 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file texts.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xscene/ui/gui/texts.hpp"
+
+_nodiscard x::design::Texts xscene::ui::gui::gui_texts(const x::design::Language language)
+{
+    x::design::Texts texts(language);
+
+    texts.add("gui.title", "Scenes", "Scènes");
+    texts.add("gui.subtitle", "What a scene opens and runs", "Ce qu'une scène ouvre et lance");
+    texts.add("gui.load", "Load", "Charger");
+    texts.add("gui.snapshot", "Snapshot", "Capturer");
+    texts.add("gui.new", "New", "Nouvelle");
+    texts.add("gui.edit", "Edit", "Modifier");
+    texts.add("gui.import", "Import", "Importer");
+    texts.add("gui.remove", "Delete", "Supprimer");
+    texts.add("gui.approve", "Approve", "Approuver");
+    texts.add("gui.empty", "No scene yet: create one, or take a snapshot of what is open", "Aucune scène : en créer une, ou capturer ce qui est ouvert");
+    texts.add("gui.invalid", "{name} (invalid)", "{name} (invalide)");
+    texts.add("gui.unapproved", "{name} (not approved)", "{name} (non approuvée)");
+    texts.add("gui.changed", "{name} (changed)", "{name} (modifiée)");
+    texts.add("gui.loading", "Loading {name}...", "Chargement de {name}...");
+    texts.add("gui.loaded", "{name} loaded", "{name} chargée");
+    texts.add("gui.failed", "{name} loaded with failures", "{name} chargée avec des échecs");
+    texts.add("gui.saved", "{name} saved from what is open", "{name} enregistrée d'après ce qui est ouvert");
+    texts.add("gui.removed", "{name} deleted", "{name} supprimée");
+    texts.add("gui.added", "{name} added", "{name} ajoutée");
+    texts.add("gui.name", "Name of the scene", "Nom de la scène");
+    texts.add("gui.replace", "Replace the scene {name}?", "Remplacer la scène {name} ?");
+    texts.add("gui.delete", "Delete the scene {name}? Its file is removed.", "Supprimer la scène {name} ? Son fichier est effacé.");
+    texts.add("gui.review.title", "Approve {name}?", "Approuver {name} ?");
+    texts.add("gui.review.new", "This scene would do the following. Approve it only if you know every line.", "Cette scène ferait ceci. Ne l'approuver que si chaque ligne est connue.");
+    texts.add("gui.review.changed", "This scene changed since it was approved. Read it again before approving.", "Cette scène a changé depuis son approbation. La relire avant d'approuver.");
+    texts.add("gui.editor", "No application opened the file: {name}", "Aucune application n'a ouvert le fichier : {name}");
+    texts.add("gui.busy", "A scene is loading", "Une scène est en cours de chargement");
+    texts.add("gui.running", "xscene is already open", "xscene est déjà ouvert");
+    texts.add("gui.tray.load", "Load {name}", "Charger {name}");
+    texts.add("gui.tray.snapshot", "Snapshot...", "Capturer...");
+    return texts;
+}

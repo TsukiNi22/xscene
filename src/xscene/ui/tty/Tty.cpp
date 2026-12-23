@@ -99,6 +99,13 @@ void xscene::ui::tty::Tty::load_(const std::string& name)
     });
 }
 
+void xscene::ui::tty::Tty::snapshot_(const std::string& name, const bool overwrite)
+{
+    (void)this->_manager.snapshot(name, overwrite, false);
+    this->refresh();
+    this->say_(name + " saved from what is open", x::term::Tone::Ok);
+}
+
 void xscene::ui::tty::Tty::ask_(void)
 {
     const std::string name = this->chosen_();
@@ -136,6 +143,16 @@ void xscene::ui::tty::Tty::answer_(const x::term::Event& event)
         this->_manager.create(value);
         this->refresh();
         this->_edit = value;
+    } else if (question == Question::Snapshot && !value.empty()) {
+        if (!this->_manager.contains(value)) {
+            this->snapshot_(value, false);
+            return;
+        }
+        this->_taken = value;
+        this->_question = Question::Replace;
+        this->_dialog = x::term::Dialog::confirm("Replace the scene " + value + "?");
+    } else if (question == Question::Replace) {
+        this->snapshot_(this->_taken, true);
     }
 }
 
@@ -157,6 +174,9 @@ void xscene::ui::tty::Tty::key_(const x::term::Event& event)
     else if (x::term::is_key(event, "n")) {
         this->_question = Question::Create;
         this->_dialog = x::term::Dialog::input("Name of the new scene");
+    } else if (x::term::is_key(event, "s")) {
+        this->_question = Question::Snapshot;
+        this->_dialog = x::term::Dialog::input("Save what is open as the scene");
     } else if (x::term::is_key(event, "e")) {
         this->_edit = this->chosen_();
     } else if (x::term::is_key(event, "d") && !this->_names.empty()) {
@@ -181,8 +201,8 @@ std::optional<x::term::Point> xscene::ui::tty::Tty::draw(x::term::Grid& grid)
     const x::term::Size size = grid.size();
     const int width = std::min(LIST_WIDTH, std::max(size.cols / 3, 12));
     const int height = std::max(size.rows - 2, 3); // status and hints below
-    const std::array<x::term::Hint, 6> hints = {{
-        {"enter", "load", {}}, {"n", "new", {}}, {"e", "edit", {}}, {"d", "delete", {}}, {"r", "refresh", {}}, {"q", "quit", {}},
+    const std::array<x::term::Hint, 7> hints = {{
+        {"enter", "load", {}}, {"s", "snapshot", {}}, {"n", "new", {}}, {"e", "edit", {}}, {"d", "delete", {}}, {"r", "refresh", {}}, {"q", "quit", {}},
     }};
 
     grid.fill({0, 0, size.cols, size.rows}, this->_theme.style());

@@ -22,6 +22,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/core/apply/ApplyType.hpp"
+#include "xscene/core/scene/describe.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include <x/app/settings/Document.hpp>
 #include <x/app/text.hpp>
@@ -172,6 +173,34 @@ int xscene::ui::cli::Cli::trust_(const xscene::ui::cli::Request& request)
     return OK;
 }
 
+int xscene::ui::cli::Cli::snapshot_(const xscene::ui::cli::Request& request)
+{
+    const std::string& name = request.targets.front();
+    bool overwrite = request.yes;
+
+    if (!request.dryRun && !overwrite && this->_manager.contains(name)) {
+        if (request.common.json || !this->confirm_("Replace the scene '" + name + "'?")) {
+            this->_streams.errors << "kept: " << name << " (--yes replaces it)\n";
+            return KO;
+        }
+        overwrite = true;
+    }
+    const std::vector<std::string> lines = xscene::scene::describe_scene(this->_manager.snapshot(name, overwrite, request.dryRun));
+
+    if (request.common.json) {
+        x::app::Value json = x::app::Value::object();
+        json["name"] = name;
+        json["saved"] = !request.dryRun;
+        json["lines"] = lines;
+        this->_streams.out << json.dump() << '\n';
+        return OK;
+    }
+    for (const std::string& line: lines)
+        this->_streams.out << "  " << line << '\n';
+    if (!request.dryRun) this->_streams.out << "saved: " << this->_manager.file(name).string() << '\n';
+    return OK;
+}
+
 int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
 {
     if (request.command == "list") return this->list_(request);
@@ -180,6 +209,7 @@ int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
     if (request.command == "remove") return this->remove_(request);
     if (request.command == "import") return this->import_(request);
     if (request.command == "trust") return this->trust_(request);
+    if (request.command == "snapshot") return this->snapshot_(request);
 
     const std::string& name = request.targets.front();
     if (request.command == "new") {

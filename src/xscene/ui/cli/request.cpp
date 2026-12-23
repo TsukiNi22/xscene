@@ -33,20 +33,22 @@ struct CommandSpec {
     const char* target; // nullptr: none
 };
 
-static constexpr std::array<CommandSpec, 8> COMMANDS = {{
+static constexpr std::array<CommandSpec, 9> COMMANDS = {{
     {"list", nullptr}, {"show", "<scene>"}, {"new", "<scene>"}, {"edit", "<scene>"}, {"load", "<scene>"},
-    {"remove", "<scene>"}, {"import", "<file>"}, {"trust", "<scene>"},
+    {"remove", "<scene>"}, {"import", "<file>"}, {"trust", "<scene>"}, {"snapshot", "<scene>"},
 }};
 
 static constexpr const char* DESCRIPTION =
     "Scenes of a working setup: terminals, applications and macros opened by one command.\n"
     "Commands:\n"
     "  xscene                      the list of the scenes, in the terminal\n"
+    "  xscene --gui                the window of the scenes and its tray icon\n"
     "  xscene list                 the scenes\n"
     "  xscene show <scene>         what a scene opens and runs\n"
     "  xscene new <scene>          a starting scene\n"
     "  xscene edit <scene>         open a scene in $EDITOR\n"
     "  xscene load <scene>         open its terminals and applications (--dry-run: only say what)\n"
+    "  xscene snapshot <scene>     save what is open now (--dry-run: only say what, --yes: replace)\n"
     "  xscene remove <scene>       delete a scene, asked first (--yes: not asked)\n"
     "  xscene import <file>        add a scene from elsewhere, shown and approved (--name)\n"
     "  xscene trust <scene>        show and approve a changed scene";
@@ -61,10 +63,10 @@ void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
     parser.setBinary("xscene");
     parser.setDescription(DESCRIPTION);
     parser.setDefaultUsage();
-    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
-    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load: say what would be done, nothing is started");
+    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
+    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, snapshot: say what would be done, nothing is started or saved");
     parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name)");
-    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove: do not ask");
+    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove, snapshot: do not ask");
 }
 
 _nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::arguments::ArgParser& parser, const int argc, const char* const argv[])

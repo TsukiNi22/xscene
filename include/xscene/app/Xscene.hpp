@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>                // _nodiscard, utils::arguments::ArgParser
     #include "xscene/core/manage/Manager.hpp" // xscene::manage::Manager
     #include "xscene/ui/cli/request.hpp"      // xscene::ui::cli::Request
+    #include <filesystem>                     // std::filesystem::path
 
 namespace xscene { // namespace start
 
@@ -40,8 +41,9 @@ class Xscene {
 
         // ---------- Pre-Function -------- //
         void doctor_(const xscene::manage::Manager& manager);
+        void window_(xscene::manage::Manager& manager, const std::filesystem::path& lock); // --gui
         void interface_(xscene::manage::Manager& manager); // no command given
-        void dispatch_(xscene::manage::Manager& manager);
+        void dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& lock);
     public:
         // ---------- Pre-Function -------- //
         void init(const int argc, const char* const argv[]);

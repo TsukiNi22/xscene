@@ -58,6 +58,7 @@ class Cli {
         int remove_(const xscene::ui::cli::Request& request);
         int import_(const xscene::ui::cli::Request& request);
         int trust_(const xscene::ui::cli::Request& request);
+        int snapshot_(const xscene::ui::cli::Request& request);
     public:
         // ---------- Pre-Function -------- //
         // Return: the exit code. The command of the request is one of parse_request, not empty

@@ -49,7 +49,7 @@ namespace xscene::ui::tty { // namespace start
 */
 class Tty {
     private:
-        enum class Question {None, Approve, Remove, Create};
+        enum class Question {None, Approve, Remove, Create, Snapshot, Replace};
 
         xscene::manage::Manager& _manager;
         x::term::Theme _theme;
@@ -60,6 +60,7 @@ class Tty {
         std::optional<x::term::Dialog> _dialog;
         Question _question = Question::None;
         xscene::manage::Review _review; // the scene asked about
+        std::string _taken; // name of the snapshot that would replace a scene
         std::string _status;
         x::term::Tone _tone = x::term::Tone::Muted;
         std::string _edit; // scene to open in the editor once the terminal is given back
@@ -77,6 +78,7 @@ class Tty {
         void answer_(const x::term::Event& event);
         void ask_(void); // load the chosen scene, asking to approve it first when needed
         void load_(const std::string& name);
+        void snapshot_(const std::string& name, const bool overwrite); // what is open now, saved
 
         // ------------ Function ---------- //
         _nodiscard inline std::string chosen_(void) const {return this->_names.empty() ? std::string() : this->_names[this->_list.selected()];}; // "" = none

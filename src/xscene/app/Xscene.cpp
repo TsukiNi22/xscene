@@ -22,11 +22,15 @@ File Description:
 #define _Arguments
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xscene/platform/SystemProcesses.hpp"
 #include "xscene/platform/SystemLauncher.hpp"
 #include "xscene/platform/DesktopAdapter.hpp"
 #include "xscene/app/Xscene.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include "xscene/ui/tty/Tty.hpp"
+#ifdef XSCENE_GUI
+    #include "xscene/ui/gui/run.hpp"
+#endif
 #include <x/term/tui/terminal/capabilities.hpp>
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/term/tui/theme/Theme.hpp>
@@ -68,16 +72,18 @@ void xscene::Xscene::run(void)
     const x::desktop::Session session = x::desktop::current_session();
     xscene::platform::SystemLauncher launcher;
     xscene::platform::DesktopAdapter desktop;
+    xscene::platform::SystemProcesses processes;
     xscene::manage::Manager manager(
-        {launcher, desktop, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
+        {launcher, desktop, processes, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
         {paths.config(), paths.state(), x::app::home_folder(), x::term::default_shell(), session.compositor, session.display == x::desktop::DisplayServer::Windows}
     );
-    this->dispatch_(manager);
+    this->dispatch_(manager, paths.runtime() / "gui.lock");
 }
 
-void xscene::Xscene::dispatch_(xscene::manage::Manager& manager)
+void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& lock)
 {
     if (this->_request.common.doctor) return this->doctor_(manager);
+    if (this->_request.command.empty() && this->_request.common.interface == x::app::Interface::Gui) return this->window_(manager, lock);
     if (this->_request.command.empty()) return this->interface_(manager);
 
     xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, x::term::is_terminal()});
@@ -93,6 +99,15 @@ void xscene::Xscene::doctor_(const xscene::manage::Manager& manager)
     if (this->_request.common.json) std::cout << x::app::report_json(findings).dump(2) << std::endl;
     else std::cout << x::app::report_text(findings);
     if (!x::app::healthy(findings)) this->_exit = KO;
+}
+
+void xscene::Xscene::window_(_unused xscene::manage::Manager& manager, _unused const std::filesystem::path& lock)
+{
+    #ifdef XSCENE_GUI
+        this->_exit = xscene::ui::gui::run_window(manager, lock);
+    #else
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "this xscene was built without the window (XSCENE_GUI)");
+    #endif
 }
 
 void xscene::Xscene::interface_(xscene::manage::Manager& manager)

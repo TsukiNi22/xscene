@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=xscene
+Comment=Save a working setup and bring it back
+Comment[fr]=Enregistrer un poste de travail et le retrouver
+Exec=xscene --gui
+Icon=xscene
+Terminal=false
+Categories=Utility;
+StartupWMClass=xscene

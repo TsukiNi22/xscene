@@ -39,7 +39,7 @@ struct Request {
     std::vector<std::string> targets;
     std::string name; // --name of import
     bool dryRun = false;
-    bool yes = false; // --yes of remove
+    bool yes = false; // --yes of remove and snapshot
 };
 
 //----------------------------------------------------------------//
