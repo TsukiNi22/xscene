@@ -16,5 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release]
 
-### In Progress
-- Idea document, architecture and roadmap (`docs/dev/`), no code yet
+---
+
+## [0.1.0]
+
+### Added
+- Scenes in TOML: terminals (folders, commands, tabs, splits, tmux sessions) and apps (files, URLs, workspace, geometry)
+- Commands `list`, `show`, `new`, `edit`, `load` (`--dry-run`), `remove`, `import`, `trust` and the terminal interface
+- Approval of a scene from elsewhere before its first load, again when it changed
+- Unit tests, packages (RPM, DEB, Arch), CI and `setup.sh`
+- Idea document, architecture and roadmap (`docs/dev/`)
