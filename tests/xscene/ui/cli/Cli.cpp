@@ -57,6 +57,95 @@ static bool holds(const std::ostringstream& stream, const std::string& text)
     return stream.str().find(text) != std::string::npos;
 }
 
+static constexpr const char* CLOSING_SCENE = "close_others = true\n\n[[app]]\nid = \"editor\"\n";
+
+TEST(Cli, TheOtherApplicationsAreClosedOnlyOnYes)
+{
+    CliBench bench;
+
+    bench.approved("work", CLOSING_SCENE);
+    (void)bench.desktop.open("browser", 40);
+    EXPECT_EQ(bench.run("load", "work"), 0); // not a terminal: not asked, left open
+    EXPECT_TRUE(holds(bench.errors, "left open"));
+    EXPECT_TRUE(bench.desktop.closed.empty());
+
+    bench.interactive = true;
+    EXPECT_EQ(bench.run("load", "work", "n\n"), 0);
+    EXPECT_TRUE(bench.desktop.closed.empty());
+    EXPECT_EQ(bench.run("load", "work", "y\n"), 0);
+    EXPECT_EQ(bench.desktop.closed.size(), 1U);
+    EXPECT_TRUE(bench.processes.killed.empty());
+}
+
+TEST(Cli, ADryRunOnlySaysWhatItWouldClose)
+{
+    CliBench bench;
+    xscene::ui::cli::Request request;
+
+    bench.approved("work", CLOSING_SCENE);
+    (void)bench.desktop.open("browser", 40);
+    request.command = "load";
+    request.targets = {"work"};
+    request.dryRun = true;
+    EXPECT_EQ(bench.ask(request), 0);
+    EXPECT_TRUE(holds(bench.out, "would ask to close: browser"));
+    EXPECT_TRUE(bench.desktop.closed.empty());
+}
+
+TEST(Cli, ForcingHasItsOwnQuestion)
+{
+    CliBench bench;
+
+    bench.approved("work", CLOSING_SCENE);
+    bench.desktop.kept.insert(bench.desktop.open("browser", 40));
+    bench.processes.add(40, 1, "browser");
+    bench.interactive = true;
+    EXPECT_EQ(bench.run("load", "work", "y\nn\n"), 0);
+    EXPECT_TRUE(holds(bench.out, "Still open"));
+    EXPECT_TRUE(bench.processes.killed.empty());
+    (void)bench.run("load", "work", "y\ny\n");
+    EXPECT_EQ(bench.processes.killed, std::vector<long long>{40});
+}
+
+TEST(Cli, CloseIsAboutWhatTheSceneOpened)
+{
+    CliBench bench;
+
+    bench.approved("work");
+    bench.opening();
+    (void)bench.desktop.open("browser", 40);
+    EXPECT_NE(bench.run("close", "missing"), 0);
+    EXPECT_EQ(bench.run("load", "work"), 0);
+    EXPECT_NE(bench.run("close", "work"), 0); // not agreed
+    EXPECT_TRUE(bench.desktop.closed.empty());
+
+    bench.interactive = true;
+    EXPECT_EQ(bench.run("close", "work", "y\n"), 0);
+    EXPECT_EQ(bench.desktop.closed.size(), 1U);
+    EXPECT_EQ(bench.desktop.windows.size(), 1U);
+    EXPECT_EQ(bench.run("close", "work"), 0);
+    EXPECT_TRUE(holds(bench.out, "nothing of 'work' to close"));
+}
+
+TEST(Cli, RestoreAsksAndThenForgets)
+{
+    CliBench bench;
+
+    EXPECT_EQ(bench.run("restore"), 0);
+    EXPECT_TRUE(holds(bench.out, "nothing to restore"));
+    (void)bench.desktop.open("editor", 20);
+    (void)bench.manager.saveSession();
+    bench.processes.booted = "second";
+    bench.desktop.windows.clear();
+    bench.interactive = true;
+    EXPECT_NE(bench.run("restore", "", "n\n"), 0);
+    EXPECT_TRUE(bench.launcher.started.empty());
+    EXPECT_EQ(bench.run("restore", "", "y\n"), 0);
+    EXPECT_EQ(bench.launcher.started.size(), 1U);
+    EXPECT_EQ(bench.run("restore"), 0);
+    EXPECT_TRUE(holds(bench.out, "nothing to restore"));
+}
+
 TEST(Cli, NewThenList)
 {
     CliBench bench;

@@ -145,3 +145,89 @@ TEST(Tty, ASnapshotIsNamedAndReplacedOnlyOnYes)
     press(tty, {"s", "n", "o", "w", "enter", "y"});
     EXPECT_TRUE(bench.manager.scene("now").description.empty());
 }
+
+// A scene of one application which closes the others, a browser being open
+static std::uint64_t closing_bench(xscene::testing::ManagerBench& bench)
+{
+    bench.approved("work", "close_others = true\n\n[[app]]\nid = \"editor\"\n");
+    bench.processes.add(40, 1, "browser");
+    return bench.desktop.open("browser", 40);
+}
+
+TEST(Tty, TheOtherApplicationsAreClosedOnlyOnYes)
+{
+    xscene::testing::ManagerBench bench;
+    const std::uint64_t browser = closing_bench(bench);
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+
+    tty.refresh();
+    press(tty, {"enter"});
+    EXPECT_TRUE(shows(tty, "Close the other applications?"));
+    press(tty, {"n"});
+    tty.wait();
+    EXPECT_TRUE(bench.desktop.closed.empty());
+    EXPECT_EQ(bench.launcher.started.size(), 1U);
+
+    press(tty, {"enter", "y"});
+    tty.wait();
+    EXPECT_EQ(bench.desktop.closed, std::vector<std::uint64_t>{browser});
+    EXPECT_TRUE(bench.processes.killed.empty());
+}
+
+TEST(Tty, ForcedOnlyAfterItsOwnQuestion)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.desktop.kept.insert(closing_bench(bench));
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+    tty.refresh();
+    press(tty, {"enter", "y"});
+    tty.wait();
+    EXPECT_TRUE(shows(tty, "f forces"));
+    press(tty, {"f"});
+    EXPECT_TRUE(shows(tty, "Force them?"));
+    press(tty, {"n"});
+    EXPECT_TRUE(bench.processes.killed.empty());
+    press(tty, {"f", "y"});
+    tty.wait();
+    EXPECT_EQ(bench.processes.killed, std::vector<long long>{40});
+}
+
+TEST(Tty, WhatASceneOpenedIsClosedOnYes)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work");
+    bench.opening();
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+    tty.refresh();
+    press(tty, {"enter"});
+    tty.wait();
+    press(tty, {"c", "n"});
+    EXPECT_TRUE(bench.desktop.closed.empty());
+    press(tty, {"c", "y"});
+    tty.wait();
+    EXPECT_TRUE(bench.desktop.windows.empty());
+    press(tty, {"c"});
+    EXPECT_TRUE(shows(tty, "nothing of work to close"));
+}
+
+TEST(Tty, TheSessionOfBeforeARestartIsOfferedOnce)
+{
+    xscene::testing::ManagerBench bench;
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+
+    (void)bench.desktop.open("editor", 20);
+    (void)bench.manager.saveSession();
+    bench.processes.booted = "second";
+    bench.desktop.windows.clear();
+    tty.refresh();
+    tty.offerRestore();
+    EXPECT_TRUE(shows(tty, "before the restart"));
+    press(tty, {"n"});
+    EXPECT_TRUE(bench.manager.sessionDismissed());
+    tty.offerRestore();
+    EXPECT_FALSE(shows(tty, "before the restart"));
+    EXPECT_TRUE(bench.launcher.started.empty());
+    EXPECT_TRUE(bench.manager.previousSession().has_value()); // still there for "xscene restore"
+}

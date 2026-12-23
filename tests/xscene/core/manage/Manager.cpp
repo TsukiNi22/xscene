@@ -146,3 +146,81 @@ TEST(Manager, ASnapshotKeepsTheMacrosOfAnApprovedSceneOnly)
     EXPECT_EQ(scene.description, "mine");
     EXPECT_EQ(scene.macros.size(), 1U);
 }
+
+TEST(Manager, WhatALoadOpenedIsRememberedUntilARestart)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work");
+    bench.opening();
+    (void)bench.desktop.open("browser", 50); // there before the load
+    EXPECT_TRUE(bench.manager.load("work", false).ok());
+    const xscene::apply::Record record = bench.manager.opened("work");
+    ASSERT_EQ(record.targets.size(), 1U);
+    EXPECT_NE(record.targets[0].pid, 50);
+
+    bench.processes.booted = "second";
+    EXPECT_TRUE(bench.manager.opened("work").targets.empty());
+    EXPECT_TRUE(bench.manager.opened("unknown").targets.empty());
+}
+
+TEST(Manager, ASceneWhichClosesTheOthersSparesWhatItKeeps)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work", "close_others = true\nkeep = [\"music\"]\n\n[[app]]\nid = \"editor\"\n");
+    bench.approved("calm");
+    (void)bench.desktop.open("editor", 20);
+    (void)bench.desktop.open("music", 30);
+    (void)bench.desktop.open("browser", 40);
+    (void)bench.desktop.open("gnome-shell", 5);
+
+    const std::vector<xscene::apply::Target> others = bench.manager.others("work");
+    ASSERT_EQ(others.size(), 1U);
+    EXPECT_EQ(others[0].app, "browser");
+    EXPECT_TRUE(bench.manager.others("calm").empty());
+    EXPECT_TRUE(bench.desktop.closed.empty()); // listing closes nothing
+}
+
+TEST(Manager, TheTerminalShowingTmuxIsNeverClosed)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work", "close_others = true\n");
+    bench.tmux = true;
+    bench.launcher.programs.insert("tmux");
+    bench.launcher.onRun = [](const xscene::system::Launch&) {return xscene::system::RunResult{0, "100\n"};};
+    bench.processes.add(100, 1, "kitty");
+    (void)bench.desktop.open("kitty", 100);
+    EXPECT_TRUE(bench.manager.others("work").empty());
+}
+
+TEST(Manager, TheSessionIsOfferedAfterARestart)
+{
+    xscene::testing::ManagerBench bench;
+
+    EXPECT_THROW((void)bench.manager.restore(false), utils::exception::IException);
+    (void)bench.desktop.open("editor", 20);
+    EXPECT_TRUE(bench.manager.saveSession());
+    EXPECT_FALSE(bench.manager.previousSession().has_value());
+
+    bench.processes.booted = "second";
+    bench.desktop.windows.clear();
+    EXPECT_FALSE(bench.manager.saveSession()); // nothing open: the one of before stays
+    ASSERT_TRUE(bench.manager.previousSession().has_value());
+    EXPECT_TRUE(bench.manager.restore(false).ok());
+    EXPECT_EQ(bench.launcher.started.size(), 1U);
+
+    bench.manager.forgetSession();
+    EXPECT_FALSE(bench.manager.previousSession().has_value());
+}
+
+TEST(Manager, NothingIsSavedWithoutADesktop)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.desktop.reachable = false;
+    EXPECT_FALSE(bench.manager.saveSession());
+    bench.manager.setAutoSnapshot(true);
+    EXPECT_TRUE(bench.manager.settings().autoSnapshot);
+}

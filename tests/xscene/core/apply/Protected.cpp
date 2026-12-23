@@ -45,6 +45,14 @@ TEST(Protected, WhatHostsXsceneOrXclusterIsNeverClosed)
     EXPECT_FALSE(list.process(PROCESSES[5]));
 }
 
+TEST(Protected, AProcessShowingTheApplicationIsSpared)
+{
+    const xscene::apply::Protected list(PROCESSES, 0, {}, {300});
+
+    EXPECT_TRUE(list.window(window("editor", 300)));
+    EXPECT_TRUE(list.process(PROCESSES[5]));
+}
+
 TEST(Protected, TheShellOfTheDesktopAndTheNamesOfTheList)
 {
     const xscene::apply::Protected list(PROCESSES, 102, {"Editor"});

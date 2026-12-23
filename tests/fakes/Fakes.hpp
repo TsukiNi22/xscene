@@ -87,6 +87,7 @@ class FakeDesktop final: public xscene::system::IDesktop {
         std::vector<std::uint64_t> closed;
         bool reachable = true;
         bool refuses = false; // place and move fail
+        std::set<std::uint64_t> kept; // windows which refuse to close
         std::uint64_t next = 1;
 
         // ------------ Function ---------- //
@@ -119,6 +120,7 @@ class FakeDesktop final: public xscene::system::IDesktop {
         bool close(const std::uint64_t id) override
         {
             this->closed.push_back(id);
+            if (this->kept.contains(id)) return true;
             std::erase_if(this->windows, [id](const xscene::system::Window& window) {return window.id == id;});
             return true;
         }
@@ -131,6 +133,8 @@ class FakeProcesses final: public xscene::system::IProcesses {
         std::vector<long long> terminated;
         std::vector<long long> killed;
         long long own = 2; // pid of the application
+        std::string booted = "first"; // boot id
+        bool stubborn = false; // forced processes stay
 
         // ------------ Function ---------- //
         void add(const long long pid, const long long parent, const std::string& name, const std::vector<std::string>& command = {}, const std::string& cwd = "")
@@ -140,6 +144,7 @@ class FakeProcesses final: public xscene::system::IProcesses {
 
         std::vector<xscene::system::Process> list(void) const override {return this->processes;};
         long long self(void) const override                            {return this->own;};
+        std::string boot(void) const override                          {return this->booted;};
 
         bool alive(const long long pid) const override
         {
@@ -155,6 +160,7 @@ class FakeProcesses final: public xscene::system::IProcesses {
         bool kill(const long long pid) override
         {
             this->killed.push_back(pid);
+            if (this->stubborn) return false;
             std::erase_if(this->processes, [pid](const xscene::system::Process& process) {return process.pid == pid;});
             return true;
         }

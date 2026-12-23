@@ -38,11 +38,13 @@ struct ManagerBench {
     xscene::testing::FakeLauncher launcher;
     xscene::testing::FakeDesktop desktop;
     xscene::testing::FakeProcesses processes;
+    bool tmux = false; // the application runs inside a session of tmux
     xscene::manage::Manager manager{
         {launcher, desktop, processes, [this](std::string_view name) -> std::optional<std::string> {
             // The applications of the computer are not looked at
             if (name == "XDG_DATA_DIRS") return this->sandbox.path("data").string();
             if (name == "EDITOR") return "ed";
+            if (name == "TMUX" && this->tmux) return "server";
             return std::nullopt;
         }, [](const std::chrono::milliseconds) {}},
         {sandbox.path("config"), sandbox.path("state"), sandbox.path("home")},
@@ -53,6 +55,23 @@ struct ManagerBench {
     void write(const std::string& name, const std::string& content = "[[app]]\nid = \"editor\"\n") const
     {
         std::ofstream(this->manager.file(name)) << content;
+    }
+
+    // The same, read and agreed to
+    void approved(const std::string& name, const std::string& content = "[[app]]\nid = \"editor\"\n")
+    {
+        this->manager.create(name);
+        this->write(name, content);
+        this->manager.approve(this->manager.review(name));
+    }
+
+    // Every program started from now on is a process with one window of its name
+    void opening(void)
+    {
+        this->launcher.onStart = [this](const xscene::system::Launch& launch, const long long pid) {
+            (void)this->desktop.open(launch.argv.front(), pid);
+            this->processes.add(pid, 1, launch.argv.front());
+        };
     }
 
     // ---------- Constructor --------- //

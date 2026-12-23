@@ -135,6 +135,22 @@ TEST(Loader, AWindowWhichNeverComesIsReportedAfterTheTimeout)
     EXPECT_GE(bench.slept, std::chrono::seconds(10)); // five for each window
 }
 
+TEST(Loader, TheNewWindowNothingWaitedForIsNotedToo)
+{
+    LoaderBench bench;
+    xscene::scene::Scene scene;
+    xscene::scene::App app;
+
+    app.id = "editor";
+    app.args = {"notes"};
+    scene.apps.push_back(app);
+    const std::uint64_t old = bench.desktop.open("editor");
+    const xscene::apply::LoadReport report = bench.loader.load(scene, false);
+    ASSERT_EQ(report.opened.size(), 1U);
+    ASSERT_EQ(report.opened[0].windows.size(), 1U);
+    EXPECT_NE(report.opened[0].windows[0], old);
+}
+
 TEST(Loader, MacrosRunAfterTheirItem)
 {
     LoaderBench bench;

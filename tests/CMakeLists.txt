@@ -51,6 +51,9 @@ set(SRC
     ## Core (sub-part: apply)
     xscene/core/apply/Loader.cpp
     xscene/core/apply/Protected.cpp
+    xscene/core/apply/Closer.cpp
+    xscene/core/apply/Record.cpp
+    xscene/core/apply/Session.cpp
     xscene/core/apply/Snapshot.cpp
 
     ## Core (sub-part: settings)
@@ -76,6 +79,7 @@ if(XSCENE_GUI)
     list(APPEND SRC
         xscene/ui/gui/texts.cpp
         xscene/ui/gui/MainWindow.cpp
+        xscene/ui/gui/ClosingDialog.cpp
     )
 endif()
 

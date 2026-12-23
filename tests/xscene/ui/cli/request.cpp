@@ -56,6 +56,17 @@ TEST(Request, CommandTargetAndFlags)
     EXPECT_EQ(parse({"--gui"}).common.interface, x::app::Interface::Gui);
 }
 
+TEST(Request, TheCommandsOfTheSession)
+{
+    EXPECT_EQ(parse({"close", "work"}).targets, std::vector<std::string>{"work"});
+    EXPECT_EQ(parse({"auto", "on"}).targets, std::vector<std::string>{"on"});
+    EXPECT_EQ(parse({"restore"}).command, "restore");
+    EXPECT_EQ(parse({"watch"}).command, "watch");
+    EXPECT_TRUE(parse({"--gui", "--background"}).background);
+    EXPECT_THROW((void)parse({"close"}), utils::exception::IException);
+    EXPECT_THROW((void)parse({"restore", "work"}), utils::exception::IException);
+}
+
 TEST(Request, WhatIsNotACommandIsRefused)
 {
     EXPECT_THROW((void)parse({"fly"}), utils::exception::IException);
@@ -68,5 +79,5 @@ TEST(Request, EveryCommandIsCompleted)
     const x::app::Completion completion = xscene::ui::cli::completion();
 
     EXPECT_EQ(completion.program, "xscene");
-    EXPECT_EQ(completion.commands.size(), 9U);
+    EXPECT_EQ(completion.commands.size(), 13U);
 }
