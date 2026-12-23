@@ -16,6 +16,8 @@ Saves a working setup (terminals, apps, windows, macros) and brings it back.
 - **Scenes:** one TOML file, opened by one command.
 - **Terminals:** folders, commands, tabs, splits and tmux sessions.
 - **Apps:** files and URLs, window on its workspace and place.
+- **Snapshot:** what is open now becomes a scene.
+- **Window and tray:** the same scenes, without a terminal (Qt).
 - **Safe:** a scene from elsewhere is shown and approved before it runs.
 
 ## Dependencies
@@ -34,7 +36,8 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | CMake | 3.20 | `cmake` | `cmake` |
 | Clang | C++20 | `clang` | `clang` |
 | libutils | 5.0 | `libutils` | `libutils` |
-| libx | 0.6 | `libx` | `libx` |
+| libx | 0.6 | `libx libx-ui-dev` | `libx libx-ui-dev` |
+| Qt (window, off with `-DXSCENE_GUI=OFF`) | 6.5 | `qt6-qtbase-devel` | `qt6-base-dev` |
 | JSON and TOML headers | - | `json-devel tomlplusplus-devel` | `nlohmann-json3-dev libtomlplusplus-dev` |
 
 ## Packages
@@ -79,8 +82,10 @@ xscene new work              # a starting scene
 xscene edit work             # change it in $EDITOR
 xscene load work --dry-run   # only say what would be done
 xscene load work             # open its terminals and apps
+xscene snapshot now          # save what is open as a scene
 xscene list                  # the scenes
 xscene                       # the list, in the terminal
+xscene --gui                 # the window and its tray icon
 xscene --doctor              # what of this computer is usable
 ```
 
@@ -107,7 +112,12 @@ workspace = 2
 ```
 
 > [!NOTE]
-> Placing windows needs GNOME, KDE or Hyprland.
+> Placing windows and snapshots need GNOME, KDE or Hyprland.
+
+On GNOME, enable the extension installed with `xscene`, after a new login:
+```bash
+gnome-extensions enable xscene@tsukini22.github.io
+```
 
 ## Unit tests
 ```bash
@@ -118,4 +128,4 @@ ctest --test-dir build --output-on-failure
 Checks by hand: [docs/dev/MANUAL-TESTS.md](docs/dev/MANUAL-TESTS.md).
 
 ## License
-[MIT](LICENSE)
+[MIT](LICENSE), third parties: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)

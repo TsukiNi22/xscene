@@ -15,3 +15,17 @@ What the unit tests cannot reach: the real desktop, terminals and programs.
 ## Detached start
 7. Quit `xscene` after a load: the apps and terminals stay open.
 8. `xscene edit try` runs `$EDITOR` on the current terminal.
+
+## Snapshot
+9. Open a terminal in a folder, a tmux session and a browser, then `xscene snapshot now --dry-run`: each appears once.
+10. `xscene snapshot now`, close them, `xscene load now`: they come back at their place.
+11. A terminal holding several windows in one process: check the folder of each.
+
+## GNOME extension
+12. Enable it, then `xscene --doctor`: windows `Ok`.
+13. `gdbus call` of `ListWindows` from another program is refused (`AccessDenied`).
+
+## Window and tray
+14. `xscene --gui`: load, snapshot, new, edit, import, delete; an unapproved scene shows its lines first.
+15. Close the window with a tray: it stays in the tray, a load from there notifies. Without a tray, it quits.
+16. A second `xscene --gui` says it is already open. Light and dark both readable.

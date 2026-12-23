@@ -18,6 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.0]
+
+### Added
+- `snapshot <scene>`: terminals (folder, tmux session) and apps (files, URLs) with their workspace and place; also `s` in the terminal interface
+- `--gui`: window of the scenes and tray icon, built unless `-DXSCENE_GUI=OFF` (Qt 6.5)
+- GNOME Shell extension, to list, place, move and close windows
+
+---
+
 ## [0.1.0]
 
 ### Added
