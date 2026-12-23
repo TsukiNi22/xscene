@@ -52,6 +52,18 @@ _nodiscard x::design::Texts xscene::ui::gui::gui_texts(const x::design::Language
     texts.add("gui.review.new", "This scene would do the following. Approve it only if you know every line.", "Cette scène ferait ceci. Ne l'approuver que si chaque ligne est connue.");
     texts.add("gui.review.changed", "This scene changed since it was approved. Read it again before approving.", "Cette scène a changé depuis son approbation. La relire avant d'approuver.");
     texts.add("gui.editor", "No application opened the file: {name}", "Aucune application n'a ouvert le fichier : {name}");
+    texts.add("gui.close", "Close", "Fermer");
+    texts.add("gui.close.others", "This scene closes the other applications. Close them? (No: they stay open)", "Cette scène ferme les autres applications. Les fermer ? (Non : elles restent ouvertes)");
+    texts.add("gui.close.opened", "Close what {name} opened?", "Fermer ce que {name} a ouvert ?");
+    texts.add("gui.closing", "Closing {count}...", "Fermeture de {count}...");
+    texts.add("gui.closing.left", "{closed} closed, {open} still open", "{closed} fermées, {open} encore ouvertes");
+    texts.add("gui.closing.waiting", "waiting (unsaved work?)", "en attente (travail non enregistré ?)");
+    texts.add("gui.force", "Force", "Forcer");
+    texts.add("gui.closed", "What {name} opened is closed", "Ce que {name} a ouvert est fermé");
+    texts.add("gui.nothing", "Nothing of {name} to close", "Rien de {name} à fermer");
+    texts.add("gui.restore", "Restore", "Restaurer");
+    texts.add("gui.restore.name", "Before the restart", "Avant le redémarrage");
+    texts.add("gui.restore.question", "Open again what was there before the restart?", "Rouvrir ce qui était là avant le redémarrage ?");
     texts.add("gui.busy", "A scene is loading", "Une scène est en cours de chargement");
     texts.add("gui.running", "xscene is already open", "xscene est déjà ouvert");
     texts.add("gui.tray.load", "Load {name}", "Charger {name}");

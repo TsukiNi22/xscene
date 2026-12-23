@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/core/apply/ApplyType.hpp"
+#include "xscene/core/scene/describe.hpp"
 #include "xscene/core/system/errors.hpp"
 #include "xscene/ui/tty/Tty.hpp"
 #include <x/term/tui/widget/frame.hpp>
@@ -28,6 +29,7 @@ File Description:
 #include <algorithm>
 #include <exception>
 #include <optional>
+#include <utility>
 #include <string>
 #include <vector>
 #include <array>
@@ -71,32 +73,135 @@ void xscene::ui::tty::Tty::refresh(void)
     this->select_();
 }
 
-void xscene::ui::tty::Tty::load_(const std::string& name)
+void xscene::ui::tty::Tty::work_(const std::string& status, std::function<void(void)> action)
 {
     this->wait();
     this->_loading = true;
-    {
-        const std::lock_guard lock(this->_lock);
-        this->_details.clear();
-        this->_detailsTitle = "loading " + name;
-    }
-    this->say_("loading...", x::term::Tone::Muted);
-    this->_loader = std::jthread([this, name](void) {
+    this->say_(status, x::term::Tone::Muted);
+    this->_loader = std::jthread([this, action = std::move(action)](void) {
         try {
-            const xscene::apply::LoadReport report = this->_manager.load(name, false, [this](const xscene::apply::ItemReport& item) {
-                {
-                    const std::lock_guard lock(this->_lock);
-                    this->_details.push_back(std::string(xscene::apply::status_name(item.status)) + "  " + item.label + (item.detail.empty() ? "" : ": " + item.detail));
-                }
-                if (this->_wake) this->_wake();
-            });
-            this->say_(report.ok() ? name + " loaded" : name + " loaded with failures", report.ok() ? x::term::Tone::Ok : x::term::Tone::Warn);
+            action();
         } catch (const std::exception& e) {
             this->say_(xscene::system::error_text(e), x::term::Tone::Danger);
         }
         this->_loading = false;
         if (this->_wake) this->_wake();
     });
+}
+
+void xscene::ui::tty::Tty::report_(const xscene::apply::ItemReport& item)
+{
+    {
+        const std::lock_guard lock(this->_lock);
+        this->_details.push_back(std::string(xscene::apply::status_name(item.status)) + "  " + item.label + (item.detail.empty() ? "" : ": " + item.detail));
+    }
+    if (this->_wake) this->_wake();
+}
+
+_nodiscard std::size_t xscene::ui::tty::Tty::closeNow_(const std::vector<xscene::apply::Target>& targets)
+{
+    xscene::apply::Closer closer = this->_manager.closer();
+    const std::vector<xscene::apply::Target> left = closer.close(targets, [this, &targets](const std::size_t open) {
+        this->say_(std::to_string(targets.size() - open) + " closed, " + std::to_string(open) + " still open", x::term::Tone::Muted);
+        if (this->_wake) this->_wake();
+    });
+    const std::lock_guard lock(this->_lock);
+
+    this->_left = left;
+    return left.size();
+}
+
+void xscene::ui::tty::Tty::forceNow_(const std::vector<xscene::apply::Target>& targets)
+{
+    xscene::apply::Closer closer = this->_manager.closer();
+    const std::vector<xscene::apply::Target> left = closer.force(targets);
+
+    {
+        const std::lock_guard lock(this->_lock);
+        this->_left.clear(); // asked once, not offered again
+    }
+    if (left.empty()) this->say_("closed", x::term::Tone::Ok);
+    else this->say_(std::to_string(left.size()) + " could not be closed", x::term::Tone::Danger);
+}
+
+void xscene::ui::tty::Tty::load_(const std::string& name, const std::vector<xscene::apply::Target>& closing)
+{
+    {
+        const std::lock_guard lock(this->_lock);
+        this->_details.clear();
+        this->_detailsTitle = "loading " + name;
+        this->_left.clear();
+    }
+    this->work_(closing.empty() ? "loading..." : "closing...", [this, name, closing](void) {
+        const std::size_t open = closing.empty() ? 0 : this->closeNow_(closing);
+        const xscene::apply::LoadReport report = this->_manager.load(name, false, [this](const xscene::apply::ItemReport& item) {this->report_(item);});
+        std::string status = name + (report.ok() ? " loaded" : " loaded with failures");
+        if (open > 0) status += ", " + std::to_string(open) + " still open: f forces";
+        this->say_(status, report.ok() && open == 0 ? x::term::Tone::Ok : x::term::Tone::Warn);
+    });
+}
+
+void xscene::ui::tty::Tty::restore_(void)
+{
+    {
+        const std::lock_guard lock(this->_lock);
+        this->_details.clear();
+        this->_detailsTitle = "restoring";
+    }
+    this->work_("restoring...", [this](void) {
+        const xscene::apply::LoadReport report = this->_manager.restore(false, [this](const xscene::apply::ItemReport& item) {this->report_(item);});
+        // Offered again by "xscene restore" as long as it was not fully done
+        if (report.ok()) this->_manager.forgetSession();
+        this->say_(report.ok() ? "restored" : "restored with failures", report.ok() ? x::term::Tone::Ok : x::term::Tone::Warn);
+    });
+}
+
+void xscene::ui::tty::Tty::offerRestore(void)
+{
+    try {
+        const std::optional<xscene::scene::Scene> previous = this->_manager.previousSession();
+        if (!previous.has_value() || this->_manager.sessionDismissed()) return;
+        this->_question = Question::Restore;
+        this->_dialog = x::term::Dialog::confirm("Open again what was there before the restart?", xscene::scene::describe_scene(*previous));
+    } catch (const std::exception& e) {
+        this->say_(xscene::system::error_text(e), x::term::Tone::Danger);
+    }
+}
+
+// The list shown before closing
+_nodiscard static std::vector<std::string> listed(const std::vector<xscene::apply::Target>& targets)
+{
+    std::vector<std::string> lines;
+
+    for (const xscene::apply::Target& target: targets)
+        lines.push_back(xscene::apply::describe_target(target));
+    return lines;
+}
+
+void xscene::ui::tty::Tty::others_(const std::string& name)
+{
+    this->_closing = this->_manager.others(name);
+    if (this->_closing.empty()) {
+        this->load_(name);
+        return;
+    }
+    this->_taken = name;
+    this->_question = Question::CloseOthers;
+    this->_dialog = x::term::Dialog::confirm("Close the other applications? (no: they stay)", listed(this->_closing));
+}
+
+void xscene::ui::tty::Tty::close_(void)
+{
+    const std::string name = this->chosen_();
+
+    if (name.empty()) return;
+    this->_closing = this->_manager.opened(name).targets;
+    if (this->_closing.empty()) {
+        this->say_("nothing of " + name + " to close", x::term::Tone::Muted);
+        return;
+    }
+    this->_question = Question::Close;
+    this->_dialog = x::term::Dialog::confirm("Close what " + name + " opened?", listed(this->_closing));
 }
 
 void xscene::ui::tty::Tty::snapshot_(const std::string& name, const bool overwrite)
@@ -113,7 +218,7 @@ void xscene::ui::tty::Tty::ask_(void)
     if (name.empty()) return;
     this->_review = this->_manager.review(name);
     if (this->_review.approved) {
-        this->load_(name);
+        this->others_(name);
         return;
     }
     this->_question = Question::Approve;
@@ -129,11 +234,28 @@ void xscene::ui::tty::Tty::answer_(const x::term::Event& event)
     const std::string value = this->_dialog->value();
     this->_dialog.reset();
     this->_question = Question::None;
-    if (answer != x::term::Answer::Accepted) return;
+    // A refused closing still loads, a refused restore is not asked again
+    if (answer != x::term::Answer::Accepted) {
+        if (question == Question::CloseOthers) this->load_(this->_taken);
+        if (question == Question::Restore) this->_manager.dismissSession();
+        return;
+    }
 
     if (question == Question::Approve) {
         this->_manager.approve(this->_review);
-        this->load_(this->_review.name);
+        this->others_(this->_review.name);
+    } else if (question == Question::CloseOthers) {
+        this->load_(this->_taken, this->_closing);
+    } else if (question == Question::Restore) {
+        this->restore_();
+    } else if (question == Question::Close) {
+        this->work_("closing...", [this, targets = this->_closing](void) {
+            const std::size_t open = this->closeNow_(targets);
+            if (open == 0) this->say_("closed", x::term::Tone::Ok);
+            else this->say_(std::to_string(open) + " still open: f forces", x::term::Tone::Warn);
+        });
+    } else if (question == Question::Force) {
+        this->work_("forcing...", [this, targets = this->_closing](void) {this->forceNow_(targets);});
     } else if (question == Question::Remove) {
         const std::string name = this->chosen_();
         this->_manager.remove(name);
@@ -177,6 +299,13 @@ void xscene::ui::tty::Tty::key_(const x::term::Event& event)
     } else if (x::term::is_key(event, "s")) {
         this->_question = Question::Snapshot;
         this->_dialog = x::term::Dialog::input("Save what is open as the scene");
+    } else if (x::term::is_key(event, "c")) {
+        this->close_();
+    } else if (x::term::is_key(event, "f") && !this->_left.empty()) {
+        // Only here, after the closing: the second thread is done
+        this->_closing = this->_left;
+        this->_question = Question::Force;
+        this->_dialog = x::term::Dialog::confirm("Force them? What is not saved is lost", listed(this->_closing));
     } else if (x::term::is_key(event, "e")) {
         this->_edit = this->chosen_();
     } else if (x::term::is_key(event, "d") && !this->_names.empty()) {
@@ -201,8 +330,8 @@ std::optional<x::term::Point> xscene::ui::tty::Tty::draw(x::term::Grid& grid)
     const x::term::Size size = grid.size();
     const int width = std::min(LIST_WIDTH, std::max(size.cols / 3, 12));
     const int height = std::max(size.rows - 2, 3); // status and hints below
-    const std::array<x::term::Hint, 7> hints = {{
-        {"enter", "load", {}}, {"s", "snapshot", {}}, {"n", "new", {}}, {"e", "edit", {}}, {"d", "delete", {}}, {"r", "refresh", {}}, {"q", "quit", {}},
+    const std::array<x::term::Hint, 8> hints = {{
+        {"enter", "load", {}}, {"c", "close", {}}, {"s", "snapshot", {}}, {"n", "new", {}}, {"e", "edit", {}}, {"d", "delete", {}}, {"r", "refresh", {}}, {"q", "quit", {}},
     }};
 
     grid.fill({0, 0, size.cols, size.rows}, this->_theme.style());
@@ -229,6 +358,7 @@ std::optional<x::term::Point> xscene::ui::tty::Tty::draw(x::term::Grid& grid)
 void xscene::ui::tty::Tty::run(x::term::ITerminal& terminal, const x::term::Capabilities& capabilities)
 {
     this->refresh();
+    this->offerRestore();
     while (!this->_done) {
         x::term::Loop loop(terminal, capabilities);
         this->_wake = [&loop](void) {loop.redraw();};

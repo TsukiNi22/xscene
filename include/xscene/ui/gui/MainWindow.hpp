@@ -36,6 +36,7 @@ File Description:
     #include <QString>                        // QString
     #include <QWidget>                        // QWidget
     #include <QAction>                        // QAction
+    #include <QTimer>                         // QTimer
     #include <QEvent>                         // QEvent
     #include <QLabel>                         // QLabel
     #include <memory>                         // std::unique_ptr
@@ -60,6 +61,7 @@ class MainWindow: public QWidget {
         QLabel* _title = nullptr;
         std::vector<QPushButton*> _buttons; // disabled while a scene loads
         std::unique_ptr<x::ui::Tray> _tray;
+        QTimer* _automatic = nullptr; // snapshot
         std::vector<QAction*> _entries; // actions of the tray made from the scenes
         bool _trayShown = false;
         bool _asking = false; // an action is under way (its dialog open): no second one
@@ -76,9 +78,15 @@ class MainWindow: public QWidget {
         void help_(void); // the shortcuts of the window
         void guard_(const std::function<void(void)>& action); // a failed action is shown, the window stays
         void toast_(const QString& text, const x::ui::Tone tone); // a notification too when the window is hidden
+        void snapshotAutomatically_(void);
         /* actions */
         void load_(const std::string& name);
-        void loaded_(const std::string& name, const bool ok, const std::string& error);
+        // The loading itself, on the second thread. restoring: what was there before the restart
+        void start_(const std::string& name, const bool restoring, std::function<xscene::apply::LoadReport(xscene::apply::Progress)> work);
+        void loaded_(const std::string& name, const bool restoring, const bool ok, const std::string& error);
+        void close_(const std::string& name); // what the scene opened
+        // The closing popup. False: cancelled, or some are still open
+        _nodiscard bool closing_(const std::vector<xscene::apply::Target>& targets);
         void snapshot_(void);
         void create_(void);
         void edit_(const std::string& name);
@@ -96,6 +104,7 @@ class MainWindow: public QWidget {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard bool showTray(void); // false: no tray on this desktop
+        void offerRestore(void); // asked once after a restart, when there is an automatic snapshot
         _nodiscard std::string chosen(void) const; // "" = none
 
         // ---------- Constructor --------- //

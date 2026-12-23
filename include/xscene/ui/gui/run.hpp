@@ -31,7 +31,7 @@ namespace xscene::ui::gui { // namespace start
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 // Until quit. Return: the exit code, KO when a window of xscene is open already (lock held on `lock`)
-_nodiscard int run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock);
+_nodiscard int run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock, const bool background); // background: only the tray
 
 } // namespace end
 

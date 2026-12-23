@@ -28,6 +28,7 @@ File Description:
 #include <x/app/text.hpp>
 #include <string_view>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,72 @@ _nodiscard bool xscene::ui::cli::Cli::approve_(const xscene::manage::Review& rev
         return false;
     }
     return this->confirm_("Approve it?");
+}
+
+void xscene::ui::cli::Cli::list_targets_(const std::vector<xscene::apply::Target>& targets)
+{
+    for (const xscene::apply::Target& target: targets)
+        this->_streams.out << "  " << xscene::apply::describe_target(target) << '\n';
+}
+
+_nodiscard bool xscene::ui::cli::Cli::closing_(const std::vector<xscene::apply::Target>& targets, const std::string& question, const bool agreed)
+{
+    if (!agreed && !this->confirm_(question)) {
+        this->_streams.errors << "left open\n";
+        return false;
+    }
+    xscene::apply::Closer closer = this->_manager.closer();
+    this->_streams.out << "Closing " << targets.size() << "..." << std::endl;
+    std::vector<xscene::apply::Target> left = closer.close(targets, [this, &targets](const std::size_t open) {
+        this->_streams.out << "  " << targets.size() - open << " closed, " << open << " still open" << std::endl;
+    });
+    if (left.empty()) return true;
+
+    this->_streams.out << "Still open (unsaved work?):\n";
+    this->list_targets_(left);
+    // No flag forces: only an answer to this question
+    if (!this->confirm_("Force them? What is not saved is lost")) return false;
+    left = closer.force(left);
+    if (!left.empty()) {
+        this->_streams.errors << "could not be closed:\n";
+        for (const xscene::apply::Target& target: left)
+            this->_streams.errors << "  " << xscene::apply::describe_target(target) << '\n';
+    }
+    return left.empty();
+}
+
+void xscene::ui::cli::Cli::close_others_(const xscene::ui::cli::Request& request)
+{
+    const std::vector<xscene::apply::Target> targets = this->_manager.others(request.targets.front());
+
+    if (targets.empty()) return;
+    if (request.common.json || !this->_streams.interactive) {
+        this->_streams.errors << targets.size() << " other windows left open: closing them is asked, load the scene in a terminal\n";
+        return;
+    }
+    this->_streams.out << "The scene closes the other applications:\n";
+    this->list_targets_(targets);
+    (void)this->closing_(targets, "Close them?", false);
+}
+
+_nodiscard xscene::apply::Progress xscene::ui::cli::Cli::progress_(const xscene::ui::cli::Request& request)
+{
+    // Nothing is printed on the output of --json but the report
+    if (request.common.json) return {};
+    return [this](const xscene::apply::ItemReport& item) {this->_streams.out << report_line(item) << std::endl;};
+}
+
+_nodiscard int xscene::ui::cli::Cli::report_(const xscene::ui::cli::Request& request, const xscene::apply::LoadReport& report)
+{
+    if (request.common.json) {
+        x::app::Value json = x::app::Value::object();
+        json["ok"] = report.ok();
+        json["items"] = x::app::Value::array();
+        for (const xscene::apply::ItemReport& item: report.items)
+            json["items"].push_back({{"label", item.label}, {"status", xscene::apply::status_name(item.status)}, {"detail", item.detail}});
+        this->_streams.out << json.dump() << '\n';
+    }
+    return report.ok() ? OK : KO;
 }
 
 int xscene::ui::cli::Cli::list_(const xscene::ui::cli::Request& request)
@@ -104,9 +171,7 @@ int xscene::ui::cli::Cli::show_(const xscene::ui::cli::Request& request)
 int xscene::ui::cli::Cli::load_(const xscene::ui::cli::Request& request)
 {
     const std::string& name = request.targets.front();
-    xscene::apply::Progress progress;
 
-    // Nothing is printed on the output of --json but the report
     if (!request.dryRun) {
         const xscene::manage::Review review = this->_manager.review(name);
         if (!review.approved) {
@@ -117,19 +182,12 @@ int xscene::ui::cli::Cli::load_(const xscene::ui::cli::Request& request)
             if (!this->approve_(review)) return KO;
             this->_manager.approve(review);
         }
+        this->close_others_(request);
+    } else if (!request.common.json) {
+        for (const xscene::apply::Target& target: this->_manager.others(name))
+            this->_streams.out << "would ask to close: " << xscene::apply::describe_target(target) << '\n';
     }
-    if (!request.common.json) progress = [this](const xscene::apply::ItemReport& item) {this->_streams.out << report_line(item) << std::endl;};
-    const xscene::apply::LoadReport report = this->_manager.load(name, request.dryRun, progress);
-
-    if (request.common.json) {
-        x::app::Value json = x::app::Value::object();
-        json["ok"] = report.ok();
-        json["items"] = x::app::Value::array();
-        for (const xscene::apply::ItemReport& item: report.items)
-            json["items"].push_back({{"label", item.label}, {"status", xscene::apply::status_name(item.status)}, {"detail", item.detail}});
-        this->_streams.out << json.dump() << '\n';
-    }
-    return report.ok() ? OK : KO;
+    return this->report_(request, this->_manager.load(name, request.dryRun, this->progress_(request)));
 }
 
 int xscene::ui::cli::Cli::remove_(const xscene::ui::cli::Request& request)
@@ -201,6 +259,50 @@ int xscene::ui::cli::Cli::snapshot_(const xscene::ui::cli::Request& request)
     return OK;
 }
 
+int xscene::ui::cli::Cli::close_(const xscene::ui::cli::Request& request)
+{
+    const std::string& name = request.targets.front();
+
+    if (!this->_manager.contains(name)) {
+        this->_streams.errors << "no such scene: " << name << '\n';
+        return KO;
+    }
+    const xscene::apply::Record record = this->_manager.opened(name);
+    if (record.targets.empty()) this->_streams.out << "nothing of '" << name << "' to close\n";
+    else {
+        this->list_targets_(record.targets);
+        if (request.dryRun) return OK;
+        if (!this->closing_(record.targets, "Close what '" + name + "' opened?", request.yes)) return KO;
+        this->_streams.out << "closed\n";
+    }
+    // The sessions of tmux keep what runs in them
+    for (const std::string& session: record.sessions)
+        this->_streams.out << "tmux session kept: " << session << '\n';
+    return OK;
+}
+
+int xscene::ui::cli::Cli::restore_(const xscene::ui::cli::Request& request)
+{
+    const std::optional<xscene::scene::Scene> previous = this->_manager.previousSession();
+
+    if (!previous.has_value()) {
+        this->_streams.out << "nothing to restore\n";
+        return OK;
+    }
+    if (!request.dryRun && !request.yes) {
+        for (const std::string& line: xscene::scene::describe_scene(*previous))
+            this->_streams.out << "  " << line << '\n';
+        if (!this->confirm_("Open them again?")) {
+            this->_streams.errors << "not restored (--yes does not ask)\n";
+            return KO;
+        }
+    }
+    const xscene::apply::LoadReport report = this->_manager.restore(request.dryRun, this->progress_(request));
+    // Offered again as long as it was not fully done
+    if (!request.dryRun && report.ok()) this->_manager.forgetSession();
+    return this->report_(request, report);
+}
+
 int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
 {
     if (request.command == "list") return this->list_(request);
@@ -210,6 +312,8 @@ int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
     if (request.command == "import") return this->import_(request);
     if (request.command == "trust") return this->trust_(request);
     if (request.command == "snapshot") return this->snapshot_(request);
+    if (request.command == "close") return this->close_(request);
+    if (request.command == "restore") return this->restore_(request);
 
     const std::string& name = request.targets.front();
     if (request.command == "new") {

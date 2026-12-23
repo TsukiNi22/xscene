@@ -28,6 +28,7 @@ File Description:
     #include <ostream>                        // std::ostream
     #include <istream>                        // std::istream
     #include <string>                         // std::string
+    #include <vector>                         // std::vector
 
 namespace xscene::ui::cli { // namespace start
 
@@ -51,6 +52,13 @@ class Cli {
         _nodiscard bool confirm_(const std::string& question); // false when nobody can answer
         // Show the scene and ask: true once approved
         _nodiscard bool approve_(const xscene::manage::Review& review);
+        // Ask (unless agreed), ask them to close, offer to force. False: some are left open
+        _nodiscard bool closing_(const std::vector<xscene::apply::Target>& targets, const std::string& question, const bool agreed);
+        void list_targets_(const std::vector<xscene::apply::Target>& targets);
+        // Before a load: the other applications, for a scene which asks for it
+        void close_others_(const xscene::ui::cli::Request& request);
+        _nodiscard xscene::apply::Progress progress_(const xscene::ui::cli::Request& request);
+        _nodiscard int report_(const xscene::ui::cli::Request& request, const xscene::apply::LoadReport& report);
         /* commands */
         int list_(const xscene::ui::cli::Request& request);
         int show_(const xscene::ui::cli::Request& request);
@@ -59,6 +67,8 @@ class Cli {
         int import_(const xscene::ui::cli::Request& request);
         int trust_(const xscene::ui::cli::Request& request);
         int snapshot_(const xscene::ui::cli::Request& request);
+        int close_(const xscene::ui::cli::Request& request);
+        int restore_(const xscene::ui::cli::Request& request);
     public:
         // ---------- Pre-Function -------- //
         // Return: the exit code. The command of the request is one of parse_request, not empty

@@ -32,7 +32,7 @@ File Description:
 #include <system_error>
 #include <iostream>
 
-_nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock)
+_nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock, const bool background)
 {
     // The arguments of xscene are already read: Qt only gets the name
     static char name[] = "xscene";
@@ -55,7 +55,10 @@ _nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, con
     x::ui::install_keyboard(application);
 
     xscene::ui::gui::MainWindow window(manager, texts);
-    if (window.showTray()) QApplication::setQuitOnLastWindowClosed(false);
-    window.show();
+    const bool tray = window.showTray();
+    if (tray) QApplication::setQuitOnLastWindowClosed(false);
+    // Without a tray a hidden window could never be reached
+    if (!background || !tray) window.show();
+    window.offerRestore();
     return QApplication::exec();
 }

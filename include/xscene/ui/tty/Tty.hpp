@@ -49,7 +49,7 @@ namespace xscene::ui::tty { // namespace start
 */
 class Tty {
     private:
-        enum class Question {None, Approve, Remove, Create, Snapshot, Replace};
+        enum class Question {None, Approve, Remove, Create, Snapshot, Replace, CloseOthers, Close, Force, Restore};
 
         xscene::manage::Manager& _manager;
         x::term::Theme _theme;
@@ -60,14 +60,16 @@ class Tty {
         std::optional<x::term::Dialog> _dialog;
         Question _question = Question::None;
         xscene::manage::Review _review; // the scene asked about
-        std::string _taken; // name of the snapshot that would replace a scene
+        std::string _taken; // name of the snapshot that would replace a scene, or of the scene to load
+        std::vector<xscene::apply::Target> _closing; // asked about
+        std::vector<xscene::apply::Target> _left; // still open after a closing
         std::string _status;
         x::term::Tone _tone = x::term::Tone::Muted;
         std::string _edit; // scene to open in the editor once the terminal is given back
         std::function<void(void)> _wake; // redraw asked by the loading thread
         bool _done = false;
         std::atomic<bool> _loading = false;
-        std::mutex _lock; // _details, _status and _tone while a scene loads
+        std::mutex _lock; // _details, _left, _status and _tone while the second thread works
         std::jthread _loader; // last member: joined first
 
         // ---------- Pre-Function -------- //
@@ -77,7 +79,16 @@ class Tty {
         void key_(const x::term::Event& event);
         void answer_(const x::term::Event& event);
         void ask_(void); // load the chosen scene, asking to approve it first when needed
-        void load_(const std::string& name);
+        void others_(const std::string& name); // ask about the other applications, then load
+        void load_(const std::string& name, const std::vector<xscene::apply::Target>& closing = {});
+        void restore_(void);
+        void close_(void); // ask about what the chosen scene opened
+        // One action at a time on the second thread, its exception shown
+        void work_(const std::string& status, std::function<void(void)> action);
+        // On the second thread: ask them to close. Return: how many are left open
+        _nodiscard std::size_t closeNow_(const std::vector<xscene::apply::Target>& targets);
+        void forceNow_(const std::vector<xscene::apply::Target>& targets);
+        void report_(const xscene::apply::ItemReport& item); // a line of a load
         void snapshot_(const std::string& name, const bool overwrite); // what is open now, saved
 
         // ------------ Function ---------- //
@@ -86,6 +97,7 @@ class Tty {
     public:
         // ---------- Pre-Function -------- //
         void refresh(void); // read the scenes again
+        void offerRestore(void); // the automatic snapshot of before the restart, asked once
         void handle(const x::term::Event& event);
         std::optional<x::term::Point> draw(x::term::Grid& grid);
         // Until quit: the loop of the terminal, left while the editor runs

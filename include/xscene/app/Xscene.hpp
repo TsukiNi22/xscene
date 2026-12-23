@@ -42,8 +42,10 @@ class Xscene {
         // ---------- Pre-Function -------- //
         void doctor_(const xscene::manage::Manager& manager);
         void window_(xscene::manage::Manager& manager, const std::filesystem::path& lock); // --gui
+        void watch_(xscene::manage::Manager& manager, const std::filesystem::path& lock); // until stopped
+        void auto_(const xscene::manage::Manager& manager); // automatic snapshot on or off
         void interface_(xscene::manage::Manager& manager); // no command given
-        void dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& lock);
+        void dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& runtime);
     public:
         // ---------- Pre-Function -------- //
         void init(const int argc, const char* const argv[]);

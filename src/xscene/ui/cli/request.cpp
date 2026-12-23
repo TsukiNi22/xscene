@@ -33,9 +33,10 @@ struct CommandSpec {
     const char* target; // nullptr: none
 };
 
-static constexpr std::array<CommandSpec, 9> COMMANDS = {{
+static constexpr std::array<CommandSpec, 13> COMMANDS = {{
     {"list", nullptr}, {"show", "<scene>"}, {"new", "<scene>"}, {"edit", "<scene>"}, {"load", "<scene>"},
     {"remove", "<scene>"}, {"import", "<file>"}, {"trust", "<scene>"}, {"snapshot", "<scene>"},
+    {"close", "<scene>"}, {"restore", nullptr}, {"watch", nullptr}, {"auto", "<on|off>"},
 }};
 
 static constexpr const char* DESCRIPTION =
@@ -48,10 +49,14 @@ static constexpr const char* DESCRIPTION =
     "  xscene new <scene>          a starting scene\n"
     "  xscene edit <scene>         open a scene in $EDITOR\n"
     "  xscene load <scene>         open its terminals and applications (--dry-run: only say what)\n"
+    "  xscene close <scene>        close what the scene opened, asked first (--yes: not asked)\n"
     "  xscene snapshot <scene>     save what is open now (--dry-run: only say what, --yes: replace)\n"
     "  xscene remove <scene>       delete a scene, asked first (--yes: not asked)\n"
     "  xscene import <file>        add a scene from elsewhere, shown and approved (--name)\n"
-    "  xscene trust <scene>        show and approve a changed scene";
+    "  xscene trust <scene>        show and approve a changed scene\n"
+    "  xscene restore              open again what was there before the last restart\n"
+    "  xscene watch                save what is open every few minutes, until stopped\n"
+    "  xscene auto <on|off>        do it from the start of the session, or no more";
 
 _nodiscard static bool takes_value(const std::string& argument)
 {
@@ -64,9 +69,10 @@ void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
     parser.setDescription(DESCRIPTION);
     parser.setDefaultUsage();
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
-    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, snapshot: say what would be done, nothing is started or saved");
+    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, close, restore, snapshot: say what would be done, nothing is started, closed or saved");
     parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name)");
-    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove, snapshot: do not ask");
+    parser.setFlag("background", {"", "", "background", ""}, {}, "--gui: start in the tray, without the window");
+    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove, snapshot, close, restore: do not ask (nothing is ever forced)");
 }
 
 _nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::arguments::ArgParser& parser, const int argc, const char* const argv[])
@@ -95,6 +101,7 @@ _nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::
     for (const auto &[id, _, options]: usages.front().arguments) {
         if (id == "dry-run") request.dryRun = true;
         else if (id == "yes") request.yes = true;
+        else if (id == "background") request.background = true;
         else if (id == "name" && !options.empty()) request.name = options.front();
     }
 

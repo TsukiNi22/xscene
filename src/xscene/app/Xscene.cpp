@@ -25,6 +25,7 @@ File Description:
 #include "xscene/platform/SystemProcesses.hpp"
 #include "xscene/platform/SystemLauncher.hpp"
 #include "xscene/platform/DesktopAdapter.hpp"
+#include "xscene/core/system/errors.hpp"
 #include "xscene/app/Xscene.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include "xscene/ui/tty/Tty.hpp"
@@ -33,6 +34,8 @@ File Description:
 #endif
 #include <x/term/tui/terminal/capabilities.hpp>
 #include <x/term/tui/terminal/ITerminal.hpp>
+#include <x/app/service/InstanceLock.hpp>
+#include <x/app/service/Autostart.hpp>
 #include <x/term/tui/theme/Theme.hpp>
 #include <x/app/cli/completion.hpp>
 #include <x/app/doctor/Doctor.hpp>
@@ -40,6 +43,8 @@ File Description:
 #include <x/app/environment.hpp>
 #include <x/desktop/session.hpp>
 #include <x/term/pty/Pty.hpp>
+#include <system_error>
+#include <algorithm>
 #include <iostream>
 #include <optional>
 #include <thread>
@@ -77,17 +82,57 @@ void xscene::Xscene::run(void)
         {launcher, desktop, processes, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
         {paths.config(), paths.state(), x::app::home_folder(), x::term::default_shell(), session.compositor, session.display == x::desktop::DisplayServer::Windows}
     );
-    this->dispatch_(manager, paths.runtime() / "gui.lock");
+    this->dispatch_(manager, paths.runtime());
 }
 
-void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& lock)
+void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& runtime)
 {
     if (this->_request.common.doctor) return this->doctor_(manager);
-    if (this->_request.command.empty() && this->_request.common.interface == x::app::Interface::Gui) return this->window_(manager, lock);
+    if (this->_request.command.empty() && this->_request.common.interface == x::app::Interface::Gui) return this->window_(manager, runtime / "gui.lock");
     if (this->_request.command.empty()) return this->interface_(manager);
+    if (this->_request.command == "watch") return this->watch_(manager, runtime / "watch.lock");
+    if (this->_request.command == "auto") return this->auto_(manager);
 
     xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, x::term::is_terminal()});
     this->_exit = cli.run(this->_request);
+}
+
+void xscene::Xscene::watch_(xscene::manage::Manager& manager, const std::filesystem::path& lock)
+{
+    std::error_code ignored;
+    (void)std::filesystem::create_directories(lock.parent_path(), ignored);
+    x::app::InstanceLock instance(lock);
+    if (!instance.tryLock()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "another xscene watches already");
+
+    // No end: the process is stopped by the session or the user
+    while (true) {
+        int interval = 1;
+        try {
+            interval = std::max(manager.settings().snapshotInterval, 1);
+            (void)manager.saveSession();
+        } catch (const utils::exception::IException& e) {
+            std::cerr << xscene::system::error_text(e) << std::endl;
+        }
+        std::this_thread::sleep_for(std::chrono::minutes(interval));
+    }
+}
+
+void xscene::Xscene::auto_(const xscene::manage::Manager& manager)
+{
+    const std::string& wanted = this->_request.targets.front();
+
+    if (wanted != "on" && wanted != "off") throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene auto <on|off>");
+    #ifdef XSCENE_GUI
+        const std::vector<std::string> command = {"xscene", "--gui", "--background"};
+    #else
+        const std::vector<std::string> command = {"xscene", "watch"};
+    #endif
+    const x::app::Autostart autostart("xscene");
+
+    manager.setAutoSnapshot(wanted == "on");
+    if (wanted == "on") autostart.enable(command, "Saves what is open, to offer it after a restart");
+    else autostart.disable();
+    std::cout << "automatic snapshot " << wanted << std::endl;
 }
 
 void xscene::Xscene::doctor_(const xscene::manage::Manager& manager)
@@ -104,7 +149,7 @@ void xscene::Xscene::doctor_(const xscene::manage::Manager& manager)
 void xscene::Xscene::window_(_unused xscene::manage::Manager& manager, _unused const std::filesystem::path& lock)
 {
     #ifdef XSCENE_GUI
-        this->_exit = xscene::ui::gui::run_window(manager, lock);
+        this->_exit = xscene::ui::gui::run_window(manager, lock, this->_request.background);
     #else
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "this xscene was built without the window (XSCENE_GUI)");
     #endif

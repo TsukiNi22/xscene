@@ -21,6 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/core/apply/ApplyType.hpp"
+#include "xscene/ui/gui/ClosingDialog.hpp"
+#include "xscene/core/scene/describe.hpp"
 #include "xscene/core/system/errors.hpp"
 #include "xscene/ui/gui/MainWindow.hpp"
 #include "xscene/ui/gui/review.hpp"
@@ -39,9 +41,12 @@ File Description:
 #include <QFileDialog>
 #include <QMetaObject>
 #include <QLineEdit>
+#include <algorithm>
 #include <exception>
+#include <optional>
 #include <QDialog>
 #include <utility>
+#include <chrono>
 #include <string>
 #include <vector>
 #include <QIcon>
@@ -51,6 +56,16 @@ File Description:
 static constexpr int WINDOW_WIDTH = 860;
 static constexpr int WINDOW_HEIGHT = 520;
 static constexpr int LIST_WIDTH = 240;
+
+// The list shown before closing
+_nodiscard static QString listed(const std::vector<xscene::apply::Target>& targets)
+{
+    QString text;
+
+    for (const xscene::apply::Target& target: targets)
+        text += u'\n' + QString::fromStdString(xscene::apply::describe_target(target));
+    return text;
+}
 
 void xscene::ui::gui::MainWindow::build_(void)
 {
@@ -74,6 +89,7 @@ void xscene::ui::gui::MainWindow::build_(void)
     this->_details->setReadOnly(true);
 
     add("gui.load", x::ui::ButtonKind::Primary, [this](void) {this->load_(this->chosen());});
+    add("gui.close", x::ui::ButtonKind::Normal, [this](void) {this->close_(this->chosen());});
     add("gui.snapshot", x::ui::ButtonKind::Normal, [this](void) {this->snapshot_();});
     add("gui.new", x::ui::ButtonKind::Normal, [this](void) {this->create_();});
     add("gui.edit", x::ui::ButtonKind::Normal, [this](void) {this->edit_(this->chosen());});
@@ -228,34 +244,97 @@ void xscene::ui::gui::MainWindow::load_(const std::string& name)
         this->_manager.approve(review);
     }
 
+    const std::vector<xscene::apply::Target> others = this->_manager.others(name);
+    // Refused: loaded with the others left open. Cancelled in the popup: nothing is loaded
+    if (!others.empty()
+        && x::ui::confirm(this, this->_texts, x::ui::translate(this->_texts, "gui.close"), x::ui::translate(this->_texts, "gui.close.others") + listed(others), true)
+        && !this->closing_(others)
+    ) return;
+
+    this->start_(name, false, [this, name](xscene::apply::Progress progress) {return this->_manager.load(name, false, std::move(progress));});
+}
+
+_nodiscard bool xscene::ui::gui::MainWindow::closing_(const std::vector<xscene::apply::Target>& targets)
+{
+    xscene::ui::gui::ClosingDialog dialog(this->_manager.closer(), targets, this->_texts, this);
+
+    return dialog.exec() == QDialog::Accepted;
+}
+
+void xscene::ui::gui::MainWindow::close_(const std::string& name)
+{
+    if (name.empty()) return;
+    const xscene::apply::Record record = this->_manager.opened(name);
+    if (record.targets.empty()) {
+        this->toast_(this->text_("gui.nothing", name), x::ui::Tone::Warn);
+        return;
+    }
+    if (!x::ui::confirm(this, this->_texts, x::ui::translate(this->_texts, "gui.close"), this->text_("gui.close.opened", name) + listed(record.targets), true)) return;
+    if (this->closing_(record.targets)) this->toast_(this->text_("gui.closed", name), x::ui::Tone::Ok);
+}
+
+void xscene::ui::gui::MainWindow::start_(const std::string& name, const bool restoring, std::function<xscene::apply::LoadReport(xscene::apply::Progress)> work)
+{
     if (this->_loader.joinable()) this->_loader.join(); // the one before, ended
     this->busy_(true);
     this->_title->setText(this->text_("gui.loading", name));
     this->_details->clear();
-    this->_loader = std::jthread([this, name](void) {
+    this->_loader = std::jthread([this, name, restoring, work = std::move(work)](void) {
         bool ok = false;
         std::string error;
 
         try {
-            ok = this->_manager.load(name, false, [this](const xscene::apply::ItemReport& item) {
+            ok = work([this](const xscene::apply::ItemReport& item) {
                 const QString line = QString::fromStdString(std::string(xscene::apply::status_name(item.status)) + "  " + item.label + (item.detail.empty() ? "" : ": " + item.detail));
                 (void)QMetaObject::invokeMethod(this, [this, line](void) {this->_details->appendPlainText(line);}, Qt::QueuedConnection);
             }).ok();
         } catch (const std::exception& e) {
             error = xscene::system::error_text(e);
         }
-        (void)QMetaObject::invokeMethod(this, [this, name, ok, error](void) {this->loaded_(name, ok, error);}, Qt::QueuedConnection);
+        (void)QMetaObject::invokeMethod(this, [this, name, restoring, ok, error](void) {this->loaded_(name, restoring, ok, error);}, Qt::QueuedConnection);
     });
 }
 
 // The lines of the load stay shown until another scene is chosen
-void xscene::ui::gui::MainWindow::loaded_(const std::string& name, const bool ok, const std::string& error)
+void xscene::ui::gui::MainWindow::loaded_(const std::string& name, const bool restoring, const bool ok, const std::string& error)
 {
     this->busy_(false);
     this->_reported = true;
     this->_title->setText(QString::fromStdString(name));
-    if (!error.empty()) this->toast_(QString::fromStdString(error), x::ui::Tone::Danger);
-    else this->toast_(this->text_(ok ? "gui.loaded" : "gui.failed", name), ok ? x::ui::Tone::Ok : x::ui::Tone::Warn);
+    if (!error.empty()) {
+        this->toast_(QString::fromStdString(error), x::ui::Tone::Danger);
+        return;
+    }
+    // Offered again by "xscene restore" as long as it was not fully done
+    if (restoring && ok) this->guard_([this](void) {this->_manager.forgetSession();});
+    this->toast_(this->text_(ok ? "gui.loaded" : "gui.failed", name), ok ? x::ui::Tone::Ok : x::ui::Tone::Warn);
+}
+
+void xscene::ui::gui::MainWindow::offerRestore(void)
+{
+    this->guard_([this](void) {
+        const std::optional<xscene::scene::Scene> previous = this->_manager.previousSession();
+        if (!previous.has_value() || this->_manager.sessionDismissed()) return;
+
+        QString lines = x::ui::translate(this->_texts, "gui.restore.question");
+        for (const std::string& line: xscene::scene::describe_scene(*previous))
+            lines += u'\n' + QString::fromStdString(line);
+        if (!x::ui::confirm(this, this->_texts, x::ui::translate(this->_texts, "gui.restore"), lines, false)) {
+            this->_manager.dismissSession();
+            return;
+        }
+        const std::string name = this->_texts.get("gui.restore.name");
+        this->start_(name, true, [this](xscene::apply::Progress progress) {return this->_manager.restore(false, std::move(progress));});
+    });
+}
+
+void xscene::ui::gui::MainWindow::snapshotAutomatically_(void)
+{
+    // Not under an open question nor a load, which talk to the desktop too
+    if (this->_asking || this->_loading) return;
+    this->guard_([this](void) {
+        if (this->_manager.settings().autoSnapshot) (void)this->_manager.saveSession();
+    });
 }
 
 void xscene::ui::gui::MainWindow::snapshot_(void)
@@ -350,4 +429,10 @@ xscene::ui::gui::MainWindow::MainWindow(xscene::manage::Manager& manager, const 
     this->_tray = std::make_unique<x::ui::Tray>(icon, this, this->_texts, [](void) {QApplication::quit();});
     this->build_();
     this->guard_([this](void) {this->refresh_();});
+
+    this->_automatic = new QTimer(this);
+    (void)QObject::connect(this->_automatic, &QTimer::timeout, this, [this](void) {this->snapshotAutomatically_();});
+    this->guard_([this](void) {
+        this->_automatic->start(std::chrono::minutes(std::max(this->_manager.settings().snapshotInterval, 1)));
+    });
 }
