@@ -24,7 +24,7 @@ jobs:
     uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.6.0
     with:
       dependencies: libx libx-db libx-as libx-ui-dev libx-testkit-ui-dev qt6-qtbase-gui dejavu-sans-fonts json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
-      windows: false
+      mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw64-libx-db
 
   packages:
     needs: [decide, tests]
@@ -35,7 +35,9 @@ jobs:
       stable-option: XSCENE_STABLE_RELEASE
       dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
       packages: xscene
-      windows: false
+      mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase
+      mingw-packages: mingw64-xscene
+      windows-bundle: xscene.exe build/xscene-windows-x64.zip LICENSE
     secrets: inherit
 
   release:
