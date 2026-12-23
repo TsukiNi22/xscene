@@ -103,20 +103,7 @@ Terminal...), with tmux for splits and resume when present.
 No APK or web in the first version `(assumed)`: a phone has no desktop to restore.
 
 ## Architecture
-```text
-include/xscene/ and src/xscene/
-  core/        scene model, store, apply plan
-  snapshot/
-  apps/        launch/, match/, close/
-  windows/     backend interface, gnome/, kde/, hyprland/, sway/, x11/, win32/
-  terminal/    driver interface, one folder per terminal, tmux/
-  macro/       script/, record/, replay/
-  startup/     linux/, windows/
-  ui/{gui,tty}/
-extension/     GNOME Shell
-tests/
-```
-Reused: xmouse (window control, input, GNOME extension) and xdesk (input injection) through libx `desktop`, `term`.
+See [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Security
 - A scene runs commands: a scene from elsewhere is shown and approved before its first load, again if it changes.
