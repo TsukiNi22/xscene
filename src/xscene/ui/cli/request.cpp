@@ -1,0 +1,116 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file request.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Exception
+#define _Arguments
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xscene/ui/cli/request.hpp"
+#include <algorithm>
+#include <string>
+#include <vector>
+#include <array>
+
+struct CommandSpec {
+    const char* name;
+    const char* target; // nullptr: none
+};
+
+static constexpr std::array<CommandSpec, 8> COMMANDS = {{
+    {"list", nullptr}, {"show", "<scene>"}, {"new", "<scene>"}, {"edit", "<scene>"}, {"load", "<scene>"},
+    {"remove", "<scene>"}, {"import", "<file>"}, {"trust", "<scene>"},
+}};
+
+static constexpr const char* DESCRIPTION =
+    "Scenes of a working setup: terminals, applications and macros opened by one command.\n"
+    "Commands:\n"
+    "  xscene                      the list of the scenes, in the terminal\n"
+    "  xscene list                 the scenes\n"
+    "  xscene show <scene>         what a scene opens and runs\n"
+    "  xscene new <scene>          a starting scene\n"
+    "  xscene edit <scene>         open a scene in $EDITOR\n"
+    "  xscene load <scene>         open its terminals and applications (--dry-run: only say what)\n"
+    "  xscene remove <scene>       delete a scene, asked first (--yes: not asked)\n"
+    "  xscene import <file>        add a scene from elsewhere, shown and approved (--name)\n"
+    "  xscene trust <scene>        show and approve a changed scene";
+
+_nodiscard static bool takes_value(const std::string& argument)
+{
+    return argument == "--name" || argument == "--completion";
+}
+
+void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
+{
+    parser.setBinary("xscene");
+    parser.setDescription(DESCRIPTION);
+    parser.setDefaultUsage();
+    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
+    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load: say what would be done, nothing is started");
+    parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name)");
+    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove: do not ask");
+}
+
+_nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::arguments::ArgParser& parser, const int argc, const char* const argv[])
+{
+    xscene::ui::cli::Request request;
+    std::vector<std::string> flags;
+    std::vector<const char*> pointers;
+
+    // Command and targets: the words that are neither a flag nor the value of one; the parser only sees the flags
+    if (argc > 0) flags.emplace_back(argv[0]);
+    for (int i = 1; i < argc; ++i) {
+        const std::string argument = argv[i];
+        const bool value = flags.size() > 1 && takes_value(flags.back());
+        if (!value && !argument.starts_with('-')) {
+            if (request.command.empty()) request.command = argument;
+            else request.targets.push_back(argument);
+            continue;
+        }
+        flags.push_back(argument);
+    }
+
+    for (const std::string& flag: flags)
+        pointers.push_back(flag.c_str());
+    const utils::arguments::ParsedUsages usages = parser.parse(static_cast<int>(pointers.size()), pointers.data());
+    request.common = x::app::read_common(usages);
+    for (const auto &[id, _, options]: usages.front().arguments) {
+        if (id == "dry-run") request.dryRun = true;
+        else if (id == "yes") request.yes = true;
+        else if (id == "name" && !options.empty()) request.name = options.front();
+    }
+
+    if (request.command.empty()) return request;
+    const auto spec = std::ranges::find_if(COMMANDS, [&](const CommandSpec& command) {return request.command == command.name;});
+    if (spec == COMMANDS.end()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unknown command '" + request.command + "', see xscene --help");
+    if (request.targets.size() != (spec->target != nullptr ? 1 : 0))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene " + request.command + (spec->target != nullptr ? std::string(" ") + spec->target : ""));
+    return request;
+}
+
+_nodiscard x::app::Completion xscene::ui::cli::completion(void)
+{
+    x::app::Completion completion;
+
+    completion.program = "xscene";
+    for (const CommandSpec& command: COMMANDS)
+        completion.commands.emplace_back(command.name);
+    completion.values["completion"] = {"bash", "zsh", "fish"};
+    return completion;
+}

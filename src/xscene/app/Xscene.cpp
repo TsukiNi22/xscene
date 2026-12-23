@@ -1,0 +1,111 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Xscene.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Exception
+#define _Arguments
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xscene/platform/SystemLauncher.hpp"
+#include "xscene/platform/DesktopAdapter.hpp"
+#include "xscene/app/Xscene.hpp"
+#include "xscene/ui/cli/Cli.hpp"
+#include "xscene/ui/tty/Tty.hpp"
+#include <x/term/tui/terminal/capabilities.hpp>
+#include <x/term/tui/terminal/ITerminal.hpp>
+#include <x/term/tui/theme/Theme.hpp>
+#include <x/app/cli/completion.hpp>
+#include <x/app/doctor/Doctor.hpp>
+#include <x/app/paths/Paths.hpp>
+#include <x/app/environment.hpp>
+#include <x/desktop/session.hpp>
+#include <x/term/pty/Pty.hpp>
+#include <iostream>
+#include <optional>
+#include <thread>
+#include <memory>
+#include <string>
+#include <vector>
+#include <chrono>
+
+void xscene::Xscene::init(const int argc, const char* const argv[])
+{
+    xscene::ui::cli::setup_parser(this->_parser);
+    this->_request = xscene::ui::cli::parse_request(this->_parser, argc, argv);
+}
+
+void xscene::Xscene::run(void)
+{
+    // Nothing of the computer is needed for these
+    if (this->_request.common.version) {
+        std::cout << "xscene " XSCENE_VERSION << std::endl;
+        return;
+    }
+    if (!this->_request.common.completion.empty()) {
+        const std::optional<x::app::Shell> shell = x::app::shell_named(this->_request.common.completion);
+        if (!shell.has_value()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unknown shell (bash, zsh, fish): " + this->_request.common.completion);
+        std::cout << x::app::completion_script(*shell, this->_parser, xscene::ui::cli::completion());
+        return;
+    }
+
+    const x::app::Paths paths("xscene");
+    const x::desktop::Session session = x::desktop::current_session();
+    xscene::platform::SystemLauncher launcher;
+    xscene::platform::DesktopAdapter desktop;
+    xscene::manage::Manager manager(
+        {launcher, desktop, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
+        {paths.config(), paths.state(), x::app::home_folder(), x::term::default_shell(), session.compositor, session.display == x::desktop::DisplayServer::Windows}
+    );
+    this->dispatch_(manager);
+}
+
+void xscene::Xscene::dispatch_(xscene::manage::Manager& manager)
+{
+    if (this->_request.common.doctor) return this->doctor_(manager);
+    if (this->_request.command.empty()) return this->interface_(manager);
+
+    xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, x::term::is_terminal()});
+    this->_exit = cli.run(this->_request);
+}
+
+void xscene::Xscene::doctor_(const xscene::manage::Manager& manager)
+{
+    x::app::Doctor doctor;
+
+    manager.addChecks(doctor);
+    const std::vector<x::app::Finding> findings = doctor.run();
+    if (this->_request.common.json) std::cout << x::app::report_json(findings).dump(2) << std::endl;
+    else std::cout << x::app::report_text(findings);
+    if (!x::app::healthy(findings)) this->_exit = KO;
+}
+
+void xscene::Xscene::interface_(xscene::manage::Manager& manager)
+{
+    // Without a terminal there is nothing to draw: the help says what can be typed
+    if (!x::term::is_terminal()) {
+        this->_parser.help();
+        return;
+    }
+
+    const x::term::Capabilities capabilities = x::term::detect_capabilities("XSCENE_TTY");
+    const x::term::Theme theme = manager.settings().theme == "light" ? x::term::light_theme() : x::term::dark_theme();
+    const std::unique_ptr<x::term::ITerminal> terminal = x::term::make_terminal();
+    xscene::ui::tty::Tty tty(manager, x::term::fit_theme(theme, capabilities));
+    tty.run(*terminal, capabilities);
+}

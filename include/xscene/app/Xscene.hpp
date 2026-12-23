@@ -1,0 +1,57 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Xscene.hpp
+
+File Description:
+##  The application: the arguments, the parts of this computer and the interface asked
+\**************************************************************/
+
+#ifndef XSCENE_XSCENE_H
+    #define XSCENE_XSCENE_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Arguments
+    #define _Attribute
+    #define _Exception
+    #include <utils/utils.hpp>                // _nodiscard, utils::arguments::ArgParser
+    #include "xscene/core/manage/Manager.hpp" // xscene::manage::Manager
+    #include "xscene/ui/cli/request.hpp"      // xscene::ui::cli::Request
+
+namespace xscene { // namespace start
+
+//----------------------------------------------------------------//
+/* CLASS */
+class Xscene {
+    private:
+        utils::arguments::ArgParser _parser{"xscene"};
+        xscene::ui::cli::Request _request;
+        int _exit = OK;
+
+        // ---------- Pre-Function -------- //
+        void doctor_(const xscene::manage::Manager& manager);
+        void interface_(xscene::manage::Manager& manager); // no command given
+        void dispatch_(xscene::manage::Manager& manager);
+    public:
+        // ---------- Pre-Function -------- //
+        void init(const int argc, const char* const argv[]);
+        void run(void);
+
+        // ------------ Function ---------- //
+        /* getter */
+        _nodiscard inline int exit(void) const {return this->_exit;};
+};
+
+} // namespace end
+
+#endif /* XSCENE_XSCENE_H */
