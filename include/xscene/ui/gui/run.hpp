@@ -14,7 +14,7 @@ File Name:
 ##  @file run.hpp
 
 File Description:
-##  Entry of the window: one per session
+##  Entries of the window: one per session, and the countdown of the login rules
 \**************************************************************/
 
 #ifndef XSCENE_GUI_RUN_H
@@ -32,6 +32,9 @@ namespace xscene::ui::gui { // namespace start
 /* PROTOTYPE */
 // Until quit. Return: the exit code, KO when a window of xscene is open already (lock held on `lock`)
 _nodiscard int run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock, const bool background); // background: only the tray
+
+// The countdown, then the closing popup of the login rules. Nothing shown without a rule
+_nodiscard int run_login(xscene::manage::Manager& manager);
 
 } // namespace end
 

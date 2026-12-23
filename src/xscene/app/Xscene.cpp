@@ -23,8 +23,10 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/platform/SystemProcesses.hpp"
+#include "xscene/platform/KeyboardAdapter.hpp"
 #include "xscene/platform/SystemLauncher.hpp"
 #include "xscene/platform/DesktopAdapter.hpp"
+#include "xscene/core/startup/XdgStartup.hpp"
 #include "xscene/core/system/errors.hpp"
 #include "xscene/app/Xscene.hpp"
 #include "xscene/ui/cli/Cli.hpp"
@@ -77,9 +79,11 @@ void xscene::Xscene::run(void)
     const x::desktop::Session session = x::desktop::current_session();
     xscene::platform::SystemLauncher launcher;
     xscene::platform::DesktopAdapter desktop;
+    xscene::platform::KeyboardAdapter keyboard;
     xscene::platform::SystemProcesses processes;
+    xscene::startup::XdgStartup startup(xscene::startup::xdg_folders(x::app::process_environment(), x::app::home_folder(), paths.state()));
     xscene::manage::Manager manager(
-        {launcher, desktop, processes, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
+        {launcher, desktop, keyboard, processes, startup, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
         {paths.config(), paths.state(), x::app::home_folder(), x::term::default_shell(), session.compositor, session.display == x::desktop::DisplayServer::Windows}
     );
     this->dispatch_(manager, paths.runtime());
@@ -92,6 +96,8 @@ void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::file
     if (this->_request.command.empty()) return this->interface_(manager);
     if (this->_request.command == "watch") return this->watch_(manager, runtime / "watch.lock");
     if (this->_request.command == "auto") return this->auto_(manager);
+    if (this->_request.command == "login" && !this->_request.targets.empty() && this->_request.targets.front() != "cancel") return this->login_(manager);
+    if (this->_request.command == "login" && this->_request.targets.empty() && this->_request.common.interface == x::app::Interface::Gui) return this->countdown_(manager);
 
     xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, x::term::is_terminal()});
     this->_exit = cli.run(this->_request);
@@ -133,6 +139,33 @@ void xscene::Xscene::auto_(const xscene::manage::Manager& manager)
     if (wanted == "on") autostart.enable(command, "Saves what is open, to offer it after a restart");
     else autostart.disable();
     std::cout << "automatic snapshot " << wanted << std::endl;
+}
+
+void xscene::Xscene::login_(const xscene::manage::Manager& manager)
+{
+    const std::string& wanted = this->_request.targets.front();
+
+    if (wanted != "on" && wanted != "off") throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene login [on|off|cancel]");
+    #ifdef XSCENE_GUI
+        const std::vector<std::string> command = {"xscene", "--gui", "login"};
+    #else
+        const std::vector<std::string> command = {"xscene", "login"};
+    #endif
+    const x::app::Autostart autostart("xscene-login");
+
+    if (wanted == "on") autostart.enable(command, "Closes the applications of login.close, after a delay to cancel");
+    else autostart.disable();
+    std::cout << "login rules " << wanted << std::endl;
+    if (wanted == "on" && manager.settings().loginClose.empty()) std::cout << "no application in login.close of the settings yet" << std::endl;
+}
+
+void xscene::Xscene::countdown_(_unused xscene::manage::Manager& manager)
+{
+    #ifdef XSCENE_GUI
+        this->_exit = xscene::ui::gui::run_login(manager);
+    #else
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "this xscene was built without the window (XSCENE_GUI)");
+    #endif
 }
 
 void xscene::Xscene::doctor_(const xscene::manage::Manager& manager)

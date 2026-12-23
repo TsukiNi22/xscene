@@ -24,19 +24,23 @@ File Description:
 #include <utils/utils.hpp>
 #include "xscene/ui/cli/request.hpp"
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <vector>
 #include <array>
 
 struct CommandSpec {
     const char* name;
-    const char* target; // nullptr: none
+    const char* usage; // of its targets, "" = none
+    std::size_t least; // number of targets
+    std::size_t most;
 };
 
-static constexpr std::array<CommandSpec, 13> COMMANDS = {{
-    {"list", nullptr}, {"show", "<scene>"}, {"new", "<scene>"}, {"edit", "<scene>"}, {"load", "<scene>"},
-    {"remove", "<scene>"}, {"import", "<file>"}, {"trust", "<scene>"}, {"snapshot", "<scene>"},
-    {"close", "<scene>"}, {"restore", nullptr}, {"watch", nullptr}, {"auto", "<on|off>"},
+static constexpr std::array<CommandSpec, 15> COMMANDS = {{
+    {"list", "", 0, 0}, {"show", "<scene>", 1, 1}, {"new", "<scene>", 1, 1}, {"edit", "<scene>", 1, 1}, {"load", "<scene>", 1, 1},
+    {"remove", "<scene>", 1, 1}, {"import", "<file>", 1, 1}, {"trust", "<scene>", 1, 1}, {"snapshot", "<scene>", 1, 1},
+    {"close", "<scene>", 1, 1}, {"restore", "", 0, 0}, {"watch", "", 0, 0}, {"auto", "<on|off>", 1, 1},
+    {"startup", "[list|disable <name>|enable <name>|restore]", 0, 2}, {"login", "[on|off|cancel]", 0, 1},
 }};
 
 static constexpr const char* DESCRIPTION =
@@ -56,7 +60,12 @@ static constexpr const char* DESCRIPTION =
     "  xscene trust <scene>        show and approve a changed scene\n"
     "  xscene restore              open again what was there before the last restart\n"
     "  xscene watch                save what is open every few minutes, until stopped\n"
-    "  xscene auto <on|off>        do it from the start of the session, or no more";
+    "  xscene auto <on|off>        do it from the start of the session, or no more\n"
+    "  xscene startup              what starts with the session\n"
+    "  xscene startup disable <n>  stop one from starting (enable <n> puts it back, restore: all)\n"
+    "  xscene login                close the applications of login.close, after login.delay seconds\n"
+    "  xscene login <on|off>       do it at each start of the session, or no more\n"
+    "  xscene login cancel         stop the countdown of a login";
 
 _nodiscard static bool takes_value(const std::string& argument)
 {
@@ -69,7 +78,7 @@ void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
     parser.setDescription(DESCRIPTION);
     parser.setDefaultUsage();
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
-    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, close, restore, snapshot: say what would be done, nothing is started, closed or saved");
+    parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, close, restore, snapshot, login: say what would be done, nothing is started, closed or saved");
     parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name)");
     parser.setFlag("background", {"", "", "background", ""}, {}, "--gui: start in the tray, without the window");
     parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove, snapshot, close, restore: do not ask (nothing is ever forced)");
@@ -108,8 +117,8 @@ _nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::
     if (request.command.empty()) return request;
     const auto spec = std::ranges::find_if(COMMANDS, [&](const CommandSpec& command) {return request.command == command.name;});
     if (spec == COMMANDS.end()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "unknown command '" + request.command + "', see xscene --help");
-    if (request.targets.size() != (spec->target != nullptr ? 1 : 0))
-        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene " + request.command + (spec->target != nullptr ? std::string(" ") + spec->target : ""));
+    if (request.targets.size() < spec->least || request.targets.size() > spec->most)
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene " + request.command + (spec->most != 0 ? std::string(" ") + spec->usage : ""));
     return request;
 }
 

@@ -66,6 +66,10 @@ _nodiscard x::design::Texts xscene::ui::gui::gui_texts(const x::design::Language
     texts.add("gui.restore.question", "Open again what was there before the restart?", "Rouvrir ce qui était là avant le redémarrage ?");
     texts.add("gui.busy", "A scene is loading", "Une scène est en cours de chargement");
     texts.add("gui.running", "xscene is already open", "xscene est déjà ouvert");
+    texts.add("gui.login.title", "Login rules", "Règles de connexion");
+    texts.add("gui.login.countdown", "Closing in {count} s", "Fermeture dans {count} s");
+    texts.add("gui.login.rules", "Asked to close: {names}", "Fermeture demandée à : {names}");
+    texts.add("gui.login.now", "Close now", "Fermer maintenant");
     texts.add("gui.tray.load", "Load {name}", "Charger {name}");
     texts.add("gui.tray.snapshot", "Snapshot...", "Capturer...");
     return texts;

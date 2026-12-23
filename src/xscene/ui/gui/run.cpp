@@ -21,6 +21,8 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xscene/ui/gui/ClosingDialog.hpp"
+#include "xscene/ui/gui/LoginDialog.hpp"
 #include "xscene/ui/gui/MainWindow.hpp"
 #include "xscene/ui/gui/texts.hpp"
 #include "xscene/ui/gui/run.hpp"
@@ -31,14 +33,23 @@ File Description:
 #include <QApplication>
 #include <system_error>
 #include <iostream>
+#include <vector>
+
+// The arguments of xscene are already read: Qt only gets the name
+static char name[] = "xscene";
+static char* arguments[] = {name, nullptr};
+static int count = 1;
+
+static void setup_application(QApplication& application, const xscene::manage::Manager& manager)
+{
+    QApplication::setApplicationName("xscene");
+    QApplication::setDesktopFileName("xscene");
+    x::ui::Theme::apply(application, x::design::parse_mode(manager.settings().theme));
+    x::ui::install_keyboard(application);
+}
 
 _nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, const std::filesystem::path& lock, const bool background)
 {
-    // The arguments of xscene are already read: Qt only gets the name
-    static char name[] = "xscene";
-    static char* arguments[] = {name, nullptr};
-    static int count = 1;
-
     std::error_code ignored;
     (void)std::filesystem::create_directories(lock.parent_path(), ignored);
     x::app::InstanceLock instance(lock);
@@ -49,10 +60,7 @@ _nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, con
     }
 
     QApplication application(count, arguments);
-    QApplication::setApplicationName("xscene");
-    QApplication::setDesktopFileName("xscene");
-    x::ui::Theme::apply(application, x::design::parse_mode(manager.settings().theme));
-    x::ui::install_keyboard(application);
+    setup_application(application, manager);
 
     xscene::ui::gui::MainWindow window(manager, texts);
     const bool tray = window.showTray();
@@ -61,4 +69,22 @@ _nodiscard int xscene::ui::gui::run_window(xscene::manage::Manager& manager, con
     if (!background || !tray) window.show();
     window.offerRestore();
     return QApplication::exec();
+}
+
+_nodiscard int xscene::ui::gui::run_login(xscene::manage::Manager& manager)
+{
+    if (manager.settings().loginClose.empty()) return OK;
+    QApplication application(count, arguments);
+    setup_application(application, manager);
+    // Two popups one after the other: the end of the first is not the end of the program
+    QApplication::setQuitOnLastWindowClosed(false);
+
+    const x::design::Texts texts = xscene::ui::gui::gui_texts(x::design::resolve_language("auto"));
+    xscene::ui::gui::LoginDialog countdown(manager, texts, nullptr);
+    if (countdown.exec() != QDialog::Accepted) return OK;
+    const std::vector<xscene::apply::Target> targets = manager.loginTargets();
+    if (targets.empty()) return OK;
+    xscene::ui::gui::ClosingDialog closing(manager.closer(), targets, texts, nullptr);
+    (void)closing.exec(); // forced only by a click in it
+    return OK;
 }

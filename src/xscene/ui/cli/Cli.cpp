@@ -303,6 +303,101 @@ int xscene::ui::cli::Cli::restore_(const xscene::ui::cli::Request& request)
     return this->report_(request, report);
 }
 
+int xscene::ui::cli::Cli::startup_list_(const xscene::ui::cli::Request& request)
+{
+    const std::vector<xscene::startup::Entry> entries = this->_manager.startup().list();
+
+    if (request.common.json) {
+        x::app::Value json = x::app::Value::object();
+        json["entries"] = x::app::Value::array();
+        for (const xscene::startup::Entry& entry: entries) {
+            json["entries"].push_back({{"id", entry.id}, {"name", entry.name}, {"command", entry.command},
+                {"enabled", entry.enabled}, {"system", entry.system}, {"disabledHere", entry.disabledHere}});
+        }
+        this->_streams.out << json.dump() << '\n';
+        return OK;
+    }
+    for (const xscene::startup::Entry& entry: entries) {
+        this->_streams.out << (entry.enabled ? "on   " : "off  ") << xscene::scene::printable(entry.id) << "  " << xscene::scene::printable(entry.name);
+        if (entry.disabledHere) this->_streams.out << " (disabled by xscene)";
+        this->_streams.out << '\n';
+    }
+    if (entries.empty()) this->_streams.out << "nothing starts with the session\n";
+    return OK;
+}
+
+int xscene::ui::cli::Cli::startup_(const xscene::ui::cli::Request& request)
+{
+    const std::string action = request.targets.empty() ? "list" : request.targets.front();
+    const bool named = action == "disable" || action == "enable";
+
+    if ((!named && action != "list" && action != "restore") || (named ? request.targets.size() != 2 : request.targets.size() > 1))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene startup [list|disable <name>|enable <name>|restore]");
+    if (action == "list") return this->startup_list_(request);
+    if (action == "disable") {
+        const bool done = this->_manager.startup().disable(request.targets.back());
+        this->_streams.out << (done ? "disabled: " : "disabled already: ") << request.targets.back() << '\n';
+        return OK;
+    }
+    if (action == "enable") {
+        this->_manager.startup().enable(request.targets.back());
+        this->_streams.out << "put back: " << request.targets.back() << '\n';
+        return OK;
+    }
+
+    const std::vector<xscene::startup::Change> changes = this->_manager.startup().restore();
+    int code = OK;
+    for (const xscene::startup::Change& change: changes) {
+        if (change.done) this->_streams.out << "put back: " << change.id << '\n';
+        else {
+            this->_streams.errors << change.id << ": " << change.detail << '\n';
+            code = KO;
+        }
+    }
+    if (changes.empty()) this->_streams.out << "nothing was disabled by xscene\n";
+    return code;
+}
+
+// The applications of login.close are asked to close, never forced: nobody may be there to answer
+int xscene::ui::cli::Cli::login_(const xscene::ui::cli::Request& request)
+{
+    if (!request.targets.empty()) {
+        if (request.targets.front() != "cancel") throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "usage: xscene login [on|off|cancel]");
+        this->_manager.cancelLogin();
+        this->_streams.out << "cancelled\n";
+        return OK;
+    }
+    const std::vector<std::string> rules = this->_manager.settings().loginClose;
+    if (rules.empty()) {
+        this->_streams.out << "nothing to close: no application in login.close of the settings\n";
+        return OK;
+    }
+    if (!request.dryRun) {
+        std::string listed;
+        for (const std::string& rule: rules)
+            listed += (listed.empty() ? "" : ", ") + rule;
+        this->_streams.out << "closing " << listed << " in " << this->_manager.settings().loginDelay << " s (xscene login cancel, or Ctrl+C)" << std::endl;
+        if (!this->_manager.waitLogin()) {
+            this->_streams.out << "cancelled\n";
+            return OK;
+        }
+    }
+
+    // Read after the delay: the applications of the session have started by then
+    const std::vector<xscene::apply::Target> targets = this->_manager.loginTargets();
+    if (targets.empty()) {
+        this->_streams.out << "none of them is running\n";
+        return OK;
+    }
+    this->list_targets_(targets);
+    if (request.dryRun) return OK;
+    xscene::apply::Closer closer = this->_manager.closer();
+    const std::vector<xscene::apply::Target> left = closer.close(targets);
+    for (const xscene::apply::Target& target: left)
+        this->_streams.errors << "left open: " << xscene::apply::describe_target(target) << '\n';
+    return left.empty() ? OK : KO;
+}
+
 int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
 {
     if (request.command == "list") return this->list_(request);
@@ -314,6 +409,8 @@ int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)
     if (request.command == "snapshot") return this->snapshot_(request);
     if (request.command == "close") return this->close_(request);
     if (request.command == "restore") return this->restore_(request);
+    if (request.command == "startup") return this->startup_(request);
+    if (request.command == "login") return this->login_(request);
 
     const std::string& name = request.targets.front();
     if (request.command == "new") {
