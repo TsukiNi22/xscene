@@ -22,7 +22,7 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #include "xscene/core/manage/Manager.hpp"   // xscene::manage::Manager
-    #include "Fakes.hpp"                        // xscene::testing::FakeLauncher, FakeDesktop
+    #include "Fakes.hpp"                        // xscene::testing::FakeLauncher, FakeDesktop, FakeProcesses
     #include <x/testkit/Sandbox.hpp>            // x::testkit::Sandbox
     #include <optional>                         // std::optional
     #include <fstream>                          // std::ofstream
@@ -37,8 +37,9 @@ struct ManagerBench {
     x::testkit::Sandbox sandbox;
     xscene::testing::FakeLauncher launcher;
     xscene::testing::FakeDesktop desktop;
+    xscene::testing::FakeProcesses processes;
     xscene::manage::Manager manager{
-        {launcher, desktop, [this](std::string_view name) -> std::optional<std::string> {
+        {launcher, desktop, processes, [this](std::string_view name) -> std::optional<std::string> {
             // The applications of the computer are not looked at
             if (name == "XDG_DATA_DIRS") return this->sandbox.path("data").string();
             if (name == "EDITOR") return "ed";

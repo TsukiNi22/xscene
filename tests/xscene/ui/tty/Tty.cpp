@@ -127,3 +127,21 @@ TEST(Tty, ADeletionIsAskedFirst)
     press(tty, {"d", "y"});
     EXPECT_FALSE(bench.manager.contains("work"));
 }
+
+TEST(Tty, ASnapshotIsNamedAndReplacedOnlyOnYes)
+{
+    xscene::testing::ManagerBench bench;
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+
+    bench.desktop.open("editor", 20);
+    tty.refresh();
+    press(tty, {"s", "n", "o", "w", "enter"});
+    EXPECT_TRUE(bench.manager.contains("now"));
+    EXPECT_TRUE(shows(tty, "now saved"));
+
+    bench.write("now", "description = \"kept\"\n");
+    press(tty, {"s", "n", "o", "w", "enter", "n"});
+    EXPECT_EQ(bench.manager.scene("now").description, "kept");
+    press(tty, {"s", "n", "o", "w", "enter", "y"});
+    EXPECT_TRUE(bench.manager.scene("now").description.empty());
+}

@@ -50,6 +50,8 @@ set(SRC
 
     ## Core (sub-part: apply)
     xscene/core/apply/Loader.cpp
+    xscene/core/apply/Protected.cpp
+    xscene/core/apply/Snapshot.cpp
 
     ## Core (sub-part: settings)
     xscene/core/settings/Settings.cpp
@@ -68,6 +70,14 @@ set(SRC
     ## Ui (sub-part: tty)
     xscene/ui/tty/Tty.cpp
 )
+
+# Ui (sub-part: gui)
+if(XSCENE_GUI)
+    list(APPEND SRC
+        xscene/ui/gui/texts.cpp
+        xscene/ui/gui/MainWindow.cpp
+    )
+endif()
 
 add_executable(${TARGET} ${SRC})
 target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

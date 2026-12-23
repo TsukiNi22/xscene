@@ -21,10 +21,12 @@ File Description:
     #define XSCENE_TESTS_FAKES_H
     //----------------------------------------------------------------//
     /* INCLUDE */
+    #include "xscene/core/system/IProcesses.hpp"  // xscene::system::IProcesses
     #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
     #include <functional>                         // std::function
     #include <filesystem>                         // std::filesystem::path
+    #include <algorithm>                          // std::ranges::any_of
     #include <optional>                           // std::optional
     #include <string>                             // std::string
     #include <vector>                             // std::vector
@@ -118,6 +120,42 @@ class FakeDesktop final: public xscene::system::IDesktop {
         {
             this->closed.push_back(id);
             std::erase_if(this->windows, [id](const xscene::system::Window& window) {return window.id == id;});
+            return true;
+        }
+};
+
+// Processes held in memory
+class FakeProcesses final: public xscene::system::IProcesses {
+    public:
+        std::vector<xscene::system::Process> processes;
+        std::vector<long long> terminated;
+        std::vector<long long> killed;
+        long long own = 2; // pid of the application
+
+        // ------------ Function ---------- //
+        void add(const long long pid, const long long parent, const std::string& name, const std::vector<std::string>& command = {}, const std::string& cwd = "")
+        {
+            this->processes.push_back({pid, parent, name, command, cwd});
+        }
+
+        std::vector<xscene::system::Process> list(void) const override {return this->processes;};
+        long long self(void) const override                            {return this->own;};
+
+        bool alive(const long long pid) const override
+        {
+            return std::ranges::any_of(this->processes, [pid](const xscene::system::Process& process) {return process.pid == pid;});
+        }
+
+        bool terminate(const long long pid) override
+        {
+            this->terminated.push_back(pid);
+            return true;
+        }
+
+        bool kill(const long long pid) override
+        {
+            this->killed.push_back(pid);
+            std::erase_if(this->processes, [pid](const xscene::system::Process& process) {return process.pid == pid;});
             return true;
         }
 };

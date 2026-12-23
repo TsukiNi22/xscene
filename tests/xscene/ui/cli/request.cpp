@@ -53,6 +53,7 @@ TEST(Request, CommandTargetAndFlags)
     EXPECT_EQ(parse({"import", "--name", "mine", "shared.toml"}).targets, std::vector<std::string>{"shared.toml"});
     EXPECT_TRUE(parse({"remove", "work", "-y"}).yes);
     EXPECT_TRUE(parse({"--json", "list"}).common.json);
+    EXPECT_EQ(parse({"--gui"}).common.interface, x::app::Interface::Gui);
 }
 
 TEST(Request, WhatIsNotACommandIsRefused)
@@ -67,5 +68,5 @@ TEST(Request, EveryCommandIsCompleted)
     const x::app::Completion completion = xscene::ui::cli::completion();
 
     EXPECT_EQ(completion.program, "xscene");
-    EXPECT_EQ(completion.commands.size(), 8U);
+    EXPECT_EQ(completion.commands.size(), 9U);
 }

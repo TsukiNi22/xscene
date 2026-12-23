@@ -149,3 +149,26 @@ TEST(Cli, ImportShowsBeforeItAdds)
     EXPECT_TRUE(bench.manager.contains("shared"));
     EXPECT_TRUE(bench.launcher.started.empty());
 }
+
+TEST(Cli, SnapshotAsksBeforeItReplaces)
+{
+    CliBench bench;
+    xscene::ui::cli::Request request;
+
+    bench.desktop.open("editor", 20);
+    EXPECT_EQ(bench.run("snapshot", "now"), 0);
+    EXPECT_TRUE(holds(bench.out, "saved: "));
+    EXPECT_NE(bench.run("snapshot", "now"), 0);
+    EXPECT_TRUE(holds(bench.errors, "kept: now"));
+
+    bench.interactive = true;
+    EXPECT_NE(bench.run("snapshot", "now", "n\n"), 0);
+    EXPECT_EQ(bench.run("snapshot", "now", "y\n"), 0);
+
+    request.command = "snapshot";
+    request.targets = {"other"};
+    request.dryRun = true;
+    EXPECT_EQ(bench.ask(request), 0);
+    EXPECT_FALSE(bench.manager.contains("other"));
+    EXPECT_TRUE(holds(bench.out, "app editor"));
+}

@@ -114,3 +114,35 @@ TEST(Manager, RemovedWithItsApproval)
     EXPECT_FALSE(bench.manager.contains("work"));
     EXPECT_THROW(bench.manager.remove("work"), utils::exception::IException);
 }
+
+TEST(Manager, ASnapshotIsSavedAndApproved)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.desktop.open("editor", 20);
+    EXPECT_FALSE(bench.manager.snapshot("now", false, true).apps.empty());
+    EXPECT_FALSE(bench.manager.contains("now"));
+
+    (void)bench.manager.snapshot("now", false, false);
+    EXPECT_TRUE(bench.manager.review("now").approved);
+    EXPECT_THROW((void)bench.manager.snapshot("now", false, false), utils::exception::IException);
+    EXPECT_NO_THROW((void)bench.manager.snapshot("now", true, false));
+    EXPECT_THROW((void)bench.manager.snapshot("../now", false, false), utils::exception::IException);
+}
+
+TEST(Manager, ASnapshotKeepsTheMacrosOfAnApprovedSceneOnly)
+{
+    xscene::testing::ManagerBench bench;
+    const std::string content = "description = \"mine\"\n\n[[macro]]\nname = \"go\"\nkeys = [\"enter\"]\n";
+
+    bench.desktop.open("editor", 20);
+    bench.manager.create("work");
+    bench.write("work", content);
+    EXPECT_TRUE(bench.manager.snapshot("work", true, false).macros.empty());
+
+    bench.write("work", content);
+    bench.manager.approve(bench.manager.review("work"));
+    const xscene::scene::Scene scene = bench.manager.snapshot("work", true, false);
+    EXPECT_EQ(scene.description, "mine");
+    EXPECT_EQ(scene.macros.size(), 1U);
+}
