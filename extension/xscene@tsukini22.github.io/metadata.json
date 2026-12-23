@@ -1,0 +1,8 @@
+{
+    "uuid": "xscene@tsukini22.github.io",
+    "name": "xscene",
+    "description": "Windows and workspaces for xscene on GNOME: list, place, focus and close them. Only the xscene program may use it.",
+    "shell-version": ["45", "46", "47", "48", "49", "50"],
+    "url": "https://github.com/TsukiNi22/xscene",
+    "version": 1
+}
