@@ -99,6 +99,14 @@ bool xscene::platform::SystemProcesses::alive(const long long pid) const
     return fields.has_value() && fields->first != 'Z';
 }
 
+std::string xscene::platform::SystemProcesses::boot(void) const
+{
+    std::string id = x::app::read_file("/proc/sys/kernel/random/boot_id", 256).value_or("");
+
+    if (id.ends_with('\n')) id.pop_back();
+    return id;
+}
+
 // A pid of 0 or below would reach a whole group of processes
 bool xscene::platform::SystemProcesses::terminate(const long long pid) // xstyle: ignore CPP-SINGLE-STATEMENT
 {

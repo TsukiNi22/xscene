@@ -35,13 +35,13 @@ File Description:
     #include <optional>                         // std::optional
     #include <utility>                          // std::move
     #include <chrono>                           // std::chrono::milliseconds
+    #include <vector>                           // std::vector
     #include <set>                              // std::set
 
 namespace xscene::apply { // namespace start
 
 //----------------------------------------------------------------//
 /* TYPEDEF */
-using Sleep = std::function<void(const std::chrono::milliseconds)>;
 using Progress = std::function<void(const xscene::apply::ItemReport&)>;
 // Runs a macro of the scene once what it waits for is there
 using MacroRunner = std::function<xscene::apply::ItemReport(const xscene::scene::Macro&)>;
@@ -61,6 +61,13 @@ struct LoaderContext {
     xscene::apply::Sleep sleep;
 };
 
+// A window nothing waited for: looked for once everything is started, to be closed with the scene
+struct PendingWindow {
+    std::size_t opened = 0; // index in the report
+    xscene::app::WindowCriteria criteria;
+    std::set<std::uint64_t> before; // windows there before its start
+};
+
 //----------------------------------------------------------------//
 /* CLASS */
 /*
@@ -74,11 +81,13 @@ class Loader {
         xscene::apply::Progress _progress;
         xscene::apply::MacroRunner _macros;
         std::set<std::uint64_t> _taken; // windows given to an item
+        std::vector<xscene::apply::PendingWindow> _pending;
 
         // ---------- Pre-Function -------- //
         void report_(xscene::apply::LoadReport& report, xscene::apply::ItemReport item);
         void terminal_(const xscene::scene::Scene& scene, const std::size_t index, const bool dryRun, xscene::apply::LoadReport& report);
         void app_(const xscene::scene::App& app, const bool needWindow, const bool dryRun, xscene::apply::LoadReport& report);
+        void collect_(xscene::apply::LoadReport& report);
         void after_(const xscene::scene::Scene& scene, const std::string& after, const bool dryRun, xscene::apply::LoadReport& report);
         // New window matching the criteria; an existing one when nothing new shows up
         _nodiscard std::optional<xscene::system::Window> wait_(const xscene::app::WindowCriteria& criteria, const std::set<std::uint64_t>& before);

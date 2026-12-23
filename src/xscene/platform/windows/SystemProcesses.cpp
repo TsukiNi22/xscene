@@ -80,6 +80,16 @@ bool xscene::platform::SystemProcesses::alive(const long long pid) const
     return running;
 }
 
+// Counter of the starts of Windows
+std::string xscene::platform::SystemProcesses::boot(void) const
+{
+    DWORD number = 0;
+    DWORD size = sizeof(number);
+    const LSTATUS status = ::RegGetValueW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters", L"BootId", RRF_RT_REG_DWORD, nullptr, &number, &size);
+
+    return status == ERROR_SUCCESS ? std::to_string(number) : "";
+}
+
 // Target of the close requests of one process
 struct CloseRequest {
     DWORD pid = 0;

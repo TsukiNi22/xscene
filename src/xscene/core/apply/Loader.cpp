@@ -131,6 +131,8 @@ void xscene::apply::Loader::terminal_(const xscene::scene::Scene& scene, const s
         const std::string failure = this->place_(window->id, terminal.place);
         if (!failure.empty()) notes.push_back(failure);
     }
+    for (std::size_t i = 0; !needed && this->_context.desktop.available() && i < plan.windows.size(); ++i)
+        this->_pending.push_back({report.opened.size(), {{plan.windows[i].app}, {result.pids[i]}, plan.windows[i].title}, before});
     report.opened.push_back(std::move(opened));
     this->report_(report, {label, xscene::apply::ItemStatus::Done, join(notes)});
 }
@@ -171,9 +173,29 @@ void xscene::apply::Loader::app_(const xscene::scene::App& app, const bool needW
         } else {
             detail = "its window was not found";
         }
+    } else if (desktop) {
+        this->_pending.push_back({report.opened.size(), {plan.names, opened.pids, ""}, before});
     }
     report.opened.push_back(std::move(opened));
     this->report_(report, {label, xscene::apply::ItemStatus::Done, detail});
+}
+
+// Only new windows: what was already open is not closed with the scene
+void xscene::apply::Loader::collect_(xscene::apply::LoadReport& report)
+{
+    for (std::chrono::milliseconds waited{0}; !this->_pending.empty() && waited <= SETTLE; waited += STEP) {
+        const std::vector<xscene::system::Window> windows = this->_context.desktop.list();
+        std::erase_if(this->_pending, [this, &report, &windows](const xscene::apply::PendingWindow& pending) {
+            std::set<std::uint64_t> old = pending.before;
+            old.insert(this->_taken.begin(), this->_taken.end());
+            const std::optional<xscene::system::Window> window = xscene::app::find_window(windows, pending.criteria, old);
+            if (!window.has_value()) return false;
+            this->_taken.insert(window->id);
+            report.opened[pending.opened].windows.push_back(window->id);
+            return true;
+        });
+        if (!this->_pending.empty()) this->_context.sleep(STEP);
+    }
 }
 
 void xscene::apply::Loader::after_(const xscene::scene::Scene& scene, const std::string& after, const bool dryRun, xscene::apply::LoadReport& report)
@@ -193,6 +215,7 @@ xscene::apply::LoadReport xscene::apply::Loader::load(const xscene::scene::Scene
     std::vector<std::string> done = {""};
 
     this->_taken.clear();
+    this->_pending.clear();
     for (std::size_t i = 0; i < scene.terminals.size(); ++i) {
         const std::string after = "terminal:" + std::to_string(i + 1);
         try {
@@ -214,6 +237,7 @@ xscene::apply::LoadReport xscene::apply::Loader::load(const xscene::scene::Scene
         done.push_back(after);
     }
     this->after_(scene, "", dryRun, report);
+    this->collect_(report);
 
     for (const xscene::scene::Macro& macro: scene.macros)
         if (std::ranges::find(done, macro.after) == done.end())

@@ -24,12 +24,18 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp> // _nodiscard
     #include <string_view>     // std::string_view
+    #include <functional>      // std::function
     #include <algorithm>       // std::ranges::none_of
     #include <cstdint>         // std::uint64_t
     #include <string>          // std::string
     #include <vector>          // std::vector
+    #include <chrono>          // std::chrono::milliseconds
 
 namespace xscene::apply { // namespace start
+
+//----------------------------------------------------------------//
+/* TYPEDEF */
+using Sleep = std::function<void(const std::chrono::milliseconds)>;
 
 //----------------------------------------------------------------//
 /* ENUM */

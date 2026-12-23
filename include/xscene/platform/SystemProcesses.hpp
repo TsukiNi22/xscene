@@ -25,6 +25,7 @@ File Description:
     #include <utils/utils.hpp>                   // _nodiscard
     #include "xscene/core/system/IProcesses.hpp" // xscene::system::IProcesses
     #include <x/app/system.hpp>                  // x::app::process_id
+    #include <string>                            // std::string
     #include <vector>                            // std::vector
 
 namespace xscene::platform { // namespace start
@@ -36,6 +37,7 @@ class SystemProcesses final: public xscene::system::IProcesses {
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<xscene::system::Process> list(void) const override;
         _nodiscard bool alive(const long long pid) const override;
+        _nodiscard std::string boot(void) const override;
         bool terminate(const long long pid) override; // Linux: SIGTERM, Windows: its windows are asked to close
         bool kill(const long long pid) override;
 

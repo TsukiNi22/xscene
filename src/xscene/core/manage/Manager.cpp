@@ -27,11 +27,14 @@ File Description:
 #include "xscene/core/apply/Snapshot.hpp"
 #include "xscene/core/scene/describe.hpp"
 #include "xscene/core/manage/Manager.hpp"
+#include "xscene/core/system/errors.hpp"
 #include "xscene/core/manage/editor.hpp"
+#include "xscene/core/app/resolve.hpp"
 #include <x/app/service/Service.hpp>
 #include <x/app/paths/files.hpp>
 #include <system_error>
 #include <filesystem>
+#include <charconv>
 #include <optional>
 #include <utility>
 #include <chrono>
@@ -137,12 +140,33 @@ void xscene::manage::Manager::remove(const std::string& name) const
 {
     if (!this->_store.remove(name)) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no such scene: " + name);
     this->_trust.forget(name);
+    this->_records.remove(name);
+}
+
+_nodiscard xscene::apply::LoadReport xscene::manage::Manager::run_(const xscene::scene::Scene& scene, const bool dryRun, xscene::apply::Progress progress)
+{
+    const xscene::settings::Settings settings = this->settings();
+    xscene::terminal::Opener opener(this->_context.launcher, {preferred_terminals(settings, this->_context.environment), this->_options.shell, this->_options.home, this->_options.compositor, this->_options.windows});
+    xscene::apply::Loader loader({this->_context.launcher, this->_context.desktop, this->_catalog, opener, this->_context.sleep}, {this->_options.home, std::chrono::seconds(settings.windowTimeout)});
+
+    if (progress) loader.onProgress(std::move(progress));
+    return loader.load(scene, dryRun);
+}
+
+void xscene::manage::Manager::remember_(const std::string& name, const xscene::apply::LoadReport& report)
+{
+    std::vector<xscene::system::Window> windows;
+    xscene::apply::Record record = this->opened(name);
+
+    record.boot = this->_context.processes.boot();
+    if (this->_context.desktop.available()) windows = this->_context.desktop.list();
+    xscene::apply::record_opened(record, report, windows, this->_context.processes.list());
+    this->_records.save(name, record);
 }
 
 _nodiscard xscene::apply::LoadReport xscene::manage::Manager::load(const std::string& name, const bool dryRun, xscene::apply::Progress progress)
 {
     const std::string content = this->_store.content(name);
-    const xscene::settings::Settings settings = this->settings();
     xscene::scene::Scene scene;
 
     if (dryRun) {
@@ -154,10 +178,82 @@ _nodiscard xscene::apply::LoadReport xscene::manage::Manager::load(const std::st
         scene.name = name;
     }
 
-    xscene::terminal::Opener opener(this->_context.launcher, {preferred_terminals(settings, this->_context.environment), this->_options.shell, this->_options.home, this->_options.compositor, this->_options.windows});
-    xscene::apply::Loader loader({this->_context.launcher, this->_context.desktop, this->_catalog, opener, this->_context.sleep}, {this->_options.home, std::chrono::seconds(settings.windowTimeout)});
-    if (progress) loader.onProgress(std::move(progress));
-    return loader.load(scene, dryRun);
+    xscene::apply::LoadReport report = this->run_(scene, dryRun, std::move(progress));
+    if (dryRun) return report;
+    // Everything is open: failing to note it is reported, it does not fail the load
+    try {
+        this->remember_(name, report);
+    } catch (const utils::exception::IException& e) {
+        report.items.push_back({"record", xscene::apply::ItemStatus::Failed, "\"close\" will not know what was opened: " + xscene::system::error_text(e)});
+    }
+    return report;
+}
+
+_nodiscard std::vector<xscene::apply::Target> xscene::manage::Manager::others(const std::string& name) const
+{
+    const xscene::settings::Settings settings = this->settings();
+    xscene::scene::Scene scene = this->_store.load(name);
+
+    if (this->_trust.approved(name, this->_store.content(name))) scene = xscene::scene::load_file(this->_trust.file(name));
+    if (!scene.closeOthers) return {};
+
+    std::vector<std::string> keep = settings.keep;
+    keep.insert(keep.end(), scene.keep.begin(), scene.keep.end());
+    for (const xscene::scene::App& app: scene.apps) {
+        const xscene::app::AppPlan plan = xscene::app::plan_app(app, this->_catalog, this->_context.launcher, this->_options.home);
+        keep.insert(keep.end(), plan.names.begin(), plan.names.end());
+        keep.push_back(app.id);
+    }
+    return this->closer().others(keep);
+}
+
+_nodiscard xscene::apply::Record xscene::manage::Manager::opened(const std::string& name) const
+{
+    xscene::apply::Record record = this->_records.load(name);
+
+    // After a restart the identifiers are other things
+    if (record.boot != this->_context.processes.boot()) return {};
+    record.targets = this->closer().remaining(record.targets);
+    return record;
+}
+
+_nodiscard xscene::apply::Closer xscene::manage::Manager::closer(void) const
+{
+    const xscene::settings::Settings settings = this->settings();
+    std::vector<long long> hosts;
+
+    // Inside tmux the terminal is not an ancestor of the application: ask tmux which one shows it
+    if (this->_context.environment("TMUX").has_value() && this->_context.launcher.find("tmux").has_value()) {
+        const xscene::system::RunResult result = this->_context.launcher.run({{"tmux", "display-message", "-p", "#{client_pid}"}, "", {}});
+        long long pid = 0;
+        if (result.ok() && std::from_chars(result.output.data(), result.output.data() + result.output.size(), pid).ec == std::errc{}) hosts.push_back(pid);
+    }
+    return {{this->_context.desktop, this->_context.processes, this->_context.sleep}, {settings.protect, hosts, std::chrono::seconds(settings.closeTimeout)}};
+}
+
+bool xscene::manage::Manager::saveSession(void)
+{
+    if (!this->_context.desktop.available()) return false;
+    const xscene::scene::Scene scene = xscene::apply::take_snapshot({this->_context.desktop, this->_context.processes, this->_catalog, this->_options.home}, "auto");
+    return this->_session.save(scene, this->_context.processes.boot());
+}
+
+_nodiscard xscene::apply::LoadReport xscene::manage::Manager::restore(const bool dryRun, xscene::apply::Progress progress)
+{
+    const std::optional<xscene::scene::Scene> scene = this->previousSession();
+
+    // Written by the application in its private folder: nothing to approve
+    if (!scene.has_value()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "nothing to restore");
+    return this->run_(*scene, dryRun, std::move(progress));
+}
+
+void xscene::manage::Manager::setAutoSnapshot(const bool enabled) const
+{
+    xscene::settings::Settings settings = this->settings();
+
+    settings.autoSnapshot = enabled;
+    x::app::make_private_folder(this->_options.config);
+    xscene::settings::save_settings(this->_options.config / "settings.toml", settings);
 }
 
 _nodiscard xscene::scene::Scene xscene::manage::Manager::snapshot(const std::string& name, const bool overwrite, const bool dryRun)
@@ -209,5 +305,5 @@ void xscene::manage::Manager::addChecks(x::app::Doctor& doctor) const
 
 xscene::manage::Manager::Manager(xscene::manage::ManagerContext context, xscene::manage::ManagerOptions options)
 : _context{std::move(context)}, _options{std::move(options)}, _store{this->_options.config / "scenes"}, _trust{this->_options.state / "approved"},
-  _catalog{xscene::app::application_folders(this->_context.environment, this->_options.home)}
+  _catalog{xscene::app::application_folders(this->_context.environment, this->_options.home)}, _records{this->_options.state / "loaded"}, _session{this->_options.state / "session"}
 {}

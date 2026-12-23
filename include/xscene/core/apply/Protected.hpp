@@ -53,7 +53,7 @@ class Protected {
         _nodiscard bool process(const xscene::system::Process& process) const;
 
         // ---------- Constructor --------- //
-        Protected(const std::vector<xscene::system::Process>& processes, const long long self, const std::vector<std::string>& names);
+        Protected(const std::vector<xscene::system::Process>& processes, const long long self, const std::vector<std::string>& names, const std::vector<long long>& hosts = {}); // hosts: what the application runs in
 };
 
 } // namespace end

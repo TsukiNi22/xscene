@@ -30,12 +30,16 @@ File Description:
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
     #include "xscene/core/app/AppCatalog.hpp"     // xscene::app::AppCatalog
     #include "xscene/core/manage/editor.hpp"      // xscene::manage::editor_command
+    #include "xscene/core/apply/Session.hpp"      // xscene::apply::Session
     #include "xscene/core/apply/Loader.hpp"       // xscene::apply::Sleep, Progress
+    #include "xscene/core/apply/Closer.hpp"       // xscene::apply::Closer, Target
+    #include "xscene/core/apply/Record.hpp"       // xscene::apply::Record, RecordStore
     #include "xscene/core/scene/Trust.hpp"        // xscene::scene::Trust
     #include <x/app/doctor/Doctor.hpp>            // x::app::Doctor
     #include <x/desktop/session.hpp>              // x::desktop::Compositor
     #include <x/app/environment.hpp>              // x::app::Environment
     #include <filesystem>                         // std::filesystem::path
+    #include <optional>                           // std::optional
     #include <string>                             // std::string
     #include <vector>                             // std::vector
 
@@ -45,7 +49,7 @@ namespace xscene::manage { // namespace start
 /* STRUCT */
 struct ManagerOptions {
     std::filesystem::path config; // scenes and settings
-    std::filesystem::path state; // approvals
+    std::filesystem::path state; // approvals, what was opened, automatic snapshot
     std::filesystem::path home;
     std::string shell = "/bin/sh"; // of the panes
     x::desktop::Compositor compositor = x::desktop::Compositor::Unknown;
@@ -55,7 +59,7 @@ struct ManagerOptions {
 struct ManagerContext {
     xscene::system::ILauncher& launcher;
     xscene::system::IDesktop& desktop;
-    const xscene::system::IProcesses& processes;
+    xscene::system::IProcesses& processes;
     x::app::Environment environment;
     xscene::apply::Sleep sleep;
 };
@@ -78,11 +82,15 @@ class Manager {
         xscene::scene::SceneStore _store;
         xscene::scene::Trust _trust;
         xscene::app::AppCatalog _catalog;
+        xscene::apply::RecordStore _records;
+        xscene::apply::Session _session;
 
         // ---------- Pre-Function -------- //
         // Parse exactly this content: what is shown is what will be approved
         _nodiscard xscene::scene::Scene parse_(const std::string& name, const std::string& content) const;
         _nodiscard xscene::manage::Review review_(const std::string& name, const std::string& content) const;
+        _nodiscard xscene::apply::LoadReport run_(const xscene::scene::Scene& scene, const bool dryRun, xscene::apply::Progress progress);
+        void remember_(const std::string& name, const xscene::apply::LoadReport& report); // what a load opened
     public:
         // ---------- Pre-Function -------- //
         /* reading */
@@ -96,6 +104,16 @@ class Manager {
         void remove(const std::string& name) const; // the scene and its approval: ask before
         /* loading: throws InvalidArgument when the scene is not approved (never needed with dryRun) */
         _nodiscard xscene::apply::LoadReport load(const std::string& name, const bool dryRun, xscene::apply::Progress progress = {});
+        /* closing: the caller asks the user before closer().close(), and again before force() */
+        // What a load of this scene would ask to close, empty unless the scene asks for it
+        _nodiscard std::vector<xscene::apply::Target> others(const std::string& name) const;
+        // What the loads of this scene opened and is still there
+        _nodiscard xscene::apply::Record opened(const std::string& name) const;
+        _nodiscard xscene::apply::Closer closer(void) const;
+        /* automatic snapshot */
+        bool saveSession(void); // false: the windows cannot be listed, or there is none
+        _nodiscard xscene::apply::LoadReport restore(const bool dryRun, xscene::apply::Progress progress = {}); // throws when there is nothing
+        void setAutoSnapshot(const bool enabled) const; // of the settings
         /*
          * The current desktop as a scene, approved since it is made here. An approved scene of the same name keeps
          * its description, keep list and macros. Throws when it exists, without overwrite nor dryRun
@@ -105,10 +123,14 @@ class Manager {
         void addChecks(x::app::Doctor& doctor) const;
 
         // ------------ Function ---------- //
-        _nodiscard inline xscene::settings::Settings settings(void) const              {return xscene::settings::load_settings(this->_options.config / "settings.toml");};
-        _nodiscard inline xscene::manage::Review review(const std::string& name) const {return this->review_(name, this->_store.content(name));};
-        _nodiscard inline std::vector<std::string> editorCommand(void) const           {return xscene::manage::editor_command(this->_context.environment, this->_context.launcher, this->_options.windows);};
-        inline void approve(const xscene::manage::Review& review) const                {this->_trust.approve(review.name, review.content);};
+        _nodiscard inline xscene::settings::Settings settings(void) const                 {return xscene::settings::load_settings(this->_options.config / "settings.toml");};
+        _nodiscard inline xscene::manage::Review review(const std::string& name) const    {return this->review_(name, this->_store.content(name));};
+        _nodiscard inline std::vector<std::string> editorCommand(void) const              {return xscene::manage::editor_command(this->_context.environment, this->_context.launcher, this->_options.windows);};
+        inline void approve(const xscene::manage::Review& review) const                   {this->_trust.approve(review.name, review.content);};
+        _nodiscard inline std::optional<xscene::scene::Scene> previousSession(void) const {return this->_session.previous(this->_context.processes.boot());};
+        _nodiscard inline bool sessionDismissed(void) const                               {return this->_session.dismissed();};
+        inline void dismissSession(void) const {this->_session.dismiss();};
+        inline void forgetSession(void) const  {this->_session.forget();};
         /* getter */
         _nodiscard inline std::vector<std::string> names(void) const   {return this->_store.names();};
         _nodiscard inline std::filesystem::path file(const std::string& name) const {return this->_store.file(name);};

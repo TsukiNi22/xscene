@@ -56,10 +56,12 @@ static bool is_own(std::string_view name)
     });
 }
 
-xscene::apply::Protected::Protected(const std::vector<xscene::system::Process>& processes, const long long self, const std::vector<std::string>& names)
+xscene::apply::Protected::Protected(const std::vector<xscene::system::Process>& processes, const long long self, const std::vector<std::string>& names, const std::vector<long long>& hosts)
 {
     std::map<long long, long long> parents;
     std::vector<long long> roots = {self};
+
+    roots.insert(roots.end(), hosts.begin(), hosts.end());
 
     for (const std::string& name: names)
         this->_names.push_back(x::app::lower(name));
