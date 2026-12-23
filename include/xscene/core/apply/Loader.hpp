@@ -34,8 +34,11 @@ File Description:
     #include <functional>                       // std::function
     #include <optional>                         // std::optional
     #include <utility>                          // std::move
+    #include <cstdint>                          // std::uint64_t
+    #include <string>                           // std::string
     #include <chrono>                           // std::chrono::milliseconds
     #include <vector>                           // std::vector
+    #include <map>                              // std::map
     #include <set>                              // std::set
 
 namespace xscene::apply { // namespace start
@@ -43,8 +46,8 @@ namespace xscene::apply { // namespace start
 //----------------------------------------------------------------//
 /* TYPEDEF */
 using Progress = std::function<void(const xscene::apply::ItemReport&)>;
-// Runs a macro of the scene once what it waits for is there
-using MacroRunner = std::function<xscene::apply::ItemReport(const xscene::scene::Macro&)>;
+// Runs a macro of the scene once what it waits for is there, with the window of that item when it has one
+using MacroRunner = std::function<xscene::apply::ItemReport(const xscene::scene::Macro&, const std::optional<std::uint64_t>)>;
 
 //----------------------------------------------------------------//
 /* STRUCT */
@@ -81,6 +84,7 @@ class Loader {
         xscene::apply::Progress _progress;
         xscene::apply::MacroRunner _macros;
         std::set<std::uint64_t> _taken; // windows given to an item
+        std::map<std::string, std::uint64_t> _items; // <`after` of the macros, window of the item>
         std::vector<xscene::apply::PendingWindow> _pending;
 
         // ---------- Pre-Function -------- //

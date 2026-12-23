@@ -22,6 +22,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/core/scene/SceneParser.hpp"
+#include "xscene/core/system/errors.hpp"
+#include "xscene/core/macro/Step.hpp"
 #include <cstddef>
 #include <string>
 #include <vector>
@@ -165,6 +167,13 @@ _nodiscard xscene::scene::Scene xscene::scene::parse_scene(const x::app::Value& 
         const std::string path = "macro[" + std::to_string(index++) + "].";
         xscene::scene::Macro macro{read_string(*table, path, "name"), read_string(*table, path, "after"), read_list(*table, path, "keys")};
         if (macro.keys.empty()) reject(path + "keys", "a macro needs keys");
+        // Refused at the load of the file: nothing is half typed for a mistake further on
+        try {
+            for (const std::string& step: macro.keys)
+                (void)xscene::macro::parse_step(step);
+        } catch (const utils::exception::IException& e) {
+            reject(path + "keys", xscene::system::error_text(e));
+        }
         scene.macros.push_back(macro);
     }
     return scene;

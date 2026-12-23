@@ -78,8 +78,9 @@ std::optional<xscene::app::DesktopEntry> xscene::app::parse_desktop_entry(std::s
         else if (key == "Hidden") entry.hidden = value == "true";
         else if (key == "NoDisplay") entry.noDisplay = value == "true";
         else if (key == "Terminal") entry.terminal = value == "true";
+        else if (key == "X-GNOME-Autostart-enabled") entry.autostart = value != "false";
     }
-    if (type != "Application") return std::nullopt;
+    if (type != "Application" && !(type.empty() && entry.hidden)) return std::nullopt;
     return entry;
 }
 

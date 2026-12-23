@@ -29,6 +29,7 @@ File Description:
 #include "xscene/core/manage/Manager.hpp"
 #include "xscene/core/system/errors.hpp"
 #include "xscene/core/manage/editor.hpp"
+#include "xscene/core/macro/Player.hpp"
 #include "xscene/core/app/resolve.hpp"
 #include <x/app/service/Service.hpp>
 #include <x/app/paths/files.hpp>
@@ -36,6 +37,7 @@ File Description:
 #include <filesystem>
 #include <charconv>
 #include <optional>
+#include <cstdint>
 #include <utility>
 #include <chrono>
 #include <string>
@@ -149,7 +151,11 @@ _nodiscard xscene::apply::LoadReport xscene::manage::Manager::run_(const xscene:
     xscene::terminal::Opener opener(this->_context.launcher, {preferred_terminals(settings, this->_context.environment), this->_options.shell, this->_options.home, this->_options.compositor, this->_options.windows});
     xscene::apply::Loader loader({this->_context.launcher, this->_context.desktop, this->_catalog, opener, this->_context.sleep}, {this->_options.home, std::chrono::seconds(settings.windowTimeout)});
 
+    xscene::macro::Player player({this->_context.desktop, this->_context.keyboard, this->_context.launcher, this->_context.sleep},
+        {std::chrono::seconds(settings.windowTimeout), this->_options.shell, this->_options.windows});
+
     if (progress) loader.onProgress(std::move(progress));
+    loader.onMacro([&player](const xscene::scene::Macro& macro, const std::optional<std::uint64_t> window) {return player.play(macro, window);});
     return loader.load(scene, dryRun);
 }
 
@@ -231,6 +237,53 @@ _nodiscard xscene::apply::Closer xscene::manage::Manager::closer(void) const
     return {{this->_context.desktop, this->_context.processes, this->_context.sleep}, {settings.protect, hosts, std::chrono::seconds(settings.closeTimeout)}};
 }
 
+_nodiscard std::vector<xscene::apply::Target> xscene::manage::Manager::loginTargets(void) const
+{
+    std::vector<std::string> names;
+
+    // An application is known by its id, and by the names its windows and programs take
+    for (const std::string& id: this->settings().loginClose) {
+        xscene::scene::App app;
+        app.id = id;
+        const xscene::app::AppPlan plan = xscene::app::plan_app(app, this->_catalog, this->_context.launcher, this->_options.home);
+        names.insert(names.end(), plan.names.begin(), plan.names.end());
+        names.push_back(id);
+    }
+    if (names.empty()) return {};
+    return this->closer().named(names);
+}
+
+void xscene::manage::Manager::armLogin(void) const
+{
+    std::error_code ignored;
+
+    (void)std::filesystem::remove(this->_options.state / "login.cancel", ignored);
+}
+
+_nodiscard bool xscene::manage::Manager::loginCancelled(void) const
+{
+    std::error_code ignored;
+
+    return std::filesystem::remove(this->_options.state / "login.cancel", ignored);
+}
+
+_nodiscard bool xscene::manage::Manager::waitLogin(const std::function<void(const int)>& tick)
+{
+    this->armLogin();
+    for (int left = this->settings().loginDelay; left > 0; --left) {
+        if (tick) tick(left);
+        this->_context.sleep(std::chrono::seconds(1));
+        if (this->loginCancelled()) return false;
+    }
+    return true;
+}
+
+void xscene::manage::Manager::cancelLogin(void) const
+{
+    x::app::make_private_folder(this->_options.state);
+    x::app::write_file(this->_options.state / "login.cancel", "");
+}
+
 bool xscene::manage::Manager::saveSession(void)
 {
     if (!this->_context.desktop.available()) return false;
@@ -291,6 +344,11 @@ void xscene::manage::Manager::addChecks(x::app::Doctor& doctor) const
         const xscene::terminal::Driver* driver = xscene::terminal::choose_driver(preferred, this->_options.compositor, this->_context.launcher);
         if (driver != nullptr) return x::app::CheckResult{x::app::Health::Ok, std::string(driver->name), ""};
         return x::app::CheckResult{x::app::Health::Failure, "no known terminal found", "install one (ptyxis, gnome-terminal, konsole, kitty...) or set \"terminal\" in the settings"};
+    });
+    doctor.add("keyboard", [this](void) {
+        if (this->_context.keyboard.available()) return x::app::CheckResult{x::app::Health::Ok, "macros can type", ""};
+        const char* hint = this->_options.windows ? "" : "access to /dev/uinput is needed, see the manual tests of the macros";
+        return x::app::CheckResult{x::app::Health::Warning, this->_context.keyboard.error(), hint};
     });
     doctor.add("tmux", [this](void) {
         if (this->_context.launcher.find("tmux").has_value()) return x::app::CheckResult{x::app::Health::Ok, "found", ""};

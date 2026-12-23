@@ -30,6 +30,7 @@ File Description:
 #include <chrono>
 #include <string>
 #include <vector>
+#include <map>
 #include <set>
 
 static constexpr std::chrono::milliseconds STEP{100}; // between two looks at the windows
@@ -133,6 +134,7 @@ void xscene::apply::Loader::terminal_(const xscene::scene::Scene& scene, const s
     }
     for (std::size_t i = 0; !needed && this->_context.desktop.available() && i < plan.windows.size(); ++i)
         this->_pending.push_back({report.opened.size(), {{plan.windows[i].app}, {result.pids[i]}, plan.windows[i].title}, before});
+    if (!opened.windows.empty()) this->_items.insert_or_assign("terminal:" + std::to_string(index + 1), opened.windows.front());
     report.opened.push_back(std::move(opened));
     this->report_(report, {label, xscene::apply::ItemStatus::Done, join(notes)});
 }
@@ -151,6 +153,7 @@ void xscene::apply::Loader::app_(const xscene::scene::App& app, const bool needW
         const std::optional<xscene::system::Window> window = xscene::app::find_window(this->_context.desktop.list(), {plan.names, {}, ""}, this->_taken);
         if (window.has_value()) {
             this->_taken.insert(window->id);
+            this->_items.insert_or_assign("app:" + app.id, window->id);
             const std::string failure = this->place_(window->id, app.place);
             return this->report_(report, {label, xscene::apply::ItemStatus::Skipped, failure.empty() ? "already open" : "already open, " + failure});
         }
@@ -167,6 +170,7 @@ void xscene::apply::Loader::app_(const xscene::scene::App& app, const bool needW
         const std::optional<xscene::system::Window> window = this->wait_({plan.names, opened.pids, ""}, before);
         if (window.has_value()) {
             this->_taken.insert(window->id);
+            this->_items.insert_or_assign("app:" + app.id, window->id);
             // A window already there before the load is not one to close with the scene
             if (!before.contains(window->id)) opened.windows.push_back(window->id);
             detail = this->place_(window->id, app.place);
@@ -205,7 +209,10 @@ void xscene::apply::Loader::after_(const xscene::scene::Scene& scene, const std:
         const std::string label = "macro " + (macro.name.empty() ? "of " + after : macro.name);
         if (dryRun) this->report_(report, {label, xscene::apply::ItemStatus::Planned, join(macro.keys)});
         else if (!this->_macros) this->report_(report, {label, xscene::apply::ItemStatus::Skipped, "macros cannot be run here"});
-        else this->report_(report, this->_macros(macro));
+        else {
+            const auto item = this->_items.find(after);
+            this->report_(report, this->_macros(macro, item == this->_items.end() ? std::nullopt : std::optional<std::uint64_t>(item->second)));
+        }
     }
 }
 
@@ -215,6 +222,7 @@ xscene::apply::LoadReport xscene::apply::Loader::load(const xscene::scene::Scene
     std::vector<std::string> done = {""};
 
     this->_taken.clear();
+    this->_items.clear();
     this->_pending.clear();
     for (std::size_t i = 0; i < scene.terminals.size(); ++i) {
         const std::string after = "terminal:" + std::to_string(i + 1);

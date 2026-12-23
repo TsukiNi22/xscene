@@ -27,6 +27,7 @@ File Description:
 #include <chrono>
 #include <string>
 #include <vector>
+#include <map>
 #include <set>
 
 static constexpr std::chrono::milliseconds STEP{250}; // between two looks at what is open
@@ -71,6 +72,51 @@ _nodiscard std::vector<xscene::apply::Target> xscene::apply::Closer::others(cons
     if (!this->_context.desktop.available()) return targets;
     for (const xscene::system::Window& window: this->_context.desktop.list())
         if (!xscene::app::same_app(window.app, keep)) targets.push_back({window.id, window.pid, window.app, window.title});
+    return this->allowed_(targets);
+}
+
+// pid is above or one it started
+static bool is_under(const std::map<long long, long long>& parents, long long pid, const long long above)
+{
+    // Bounded: a list read while processes change may loop
+    for (std::size_t depth = 0; pid > 1 && depth <= parents.size(); ++depth) {
+        if (pid == above) return true;
+        const auto parent = parents.find(pid);
+        pid = parent == parents.end() ? 0 : parent->second;
+    }
+    return false;
+}
+
+// The process or one it started shows a window, or it is a helper of a program of the list which does
+static bool shows(const xscene::system::Process& process, const std::map<long long, long long>& parents, const std::set<long long>& owners, const std::set<long long>& matching)
+{
+    return std::ranges::any_of(owners, [&process, &parents, &matching](const long long owner) {
+        return is_under(parents, owner, process.pid) || (matching.contains(owner) && is_under(parents, process.pid, owner));
+    });
+}
+
+_nodiscard std::vector<xscene::apply::Target> xscene::apply::Closer::named(const std::vector<std::string>& names) const
+{
+    const std::vector<xscene::system::Process> processes = this->_context.processes.list();
+    std::vector<xscene::apply::Target> targets;
+    std::set<long long> owners; // of any window: a program which shows one is never terminated
+    std::set<long long> matching;
+    std::map<long long, long long> parents;
+
+    if (this->_context.desktop.available()) {
+        for (const xscene::system::Window& window: this->_context.desktop.list()) {
+            if (window.pid > 1) owners.insert(window.pid);
+            if (xscene::app::same_app(window.app, names)) targets.push_back({window.id, window.pid, window.app, window.title});
+        }
+    }
+    for (const xscene::system::Process& process: processes) {
+        parents.emplace(process.pid, process.parent);
+        if (xscene::app::same_app(process.name, names)) matching.insert(process.pid);
+    }
+    // The first one of each application: it closes its own children
+    for (const xscene::system::Process& process: processes)
+        if (matching.contains(process.pid) && !matching.contains(process.parent) && !shows(process, parents, owners, matching))
+            targets.push_back({0, process.pid, process.name, ""});
     return this->allowed_(targets);
 }
 

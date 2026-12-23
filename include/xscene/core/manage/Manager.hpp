@@ -25,7 +25,9 @@ File Description:
     #include <utils/utils.hpp>                    // _nodiscard
     #include "xscene/core/settings/Settings.hpp"  // xscene::settings::Settings
     #include "xscene/core/system/IProcesses.hpp"  // xscene::system::IProcesses
+    #include "xscene/core/startup/IStartup.hpp"   // xscene::startup::IStartup
     #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
+    #include "xscene/core/system/IKeyboard.hpp"   // xscene::system::IKeyboard
     #include "xscene/core/scene/SceneStore.hpp"   // xscene::scene::SceneStore
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
     #include "xscene/core/app/AppCatalog.hpp"     // xscene::app::AppCatalog
@@ -39,6 +41,7 @@ File Description:
     #include <x/desktop/session.hpp>              // x::desktop::Compositor
     #include <x/app/environment.hpp>              // x::app::Environment
     #include <filesystem>                         // std::filesystem::path
+    #include <functional>                         // std::function
     #include <optional>                           // std::optional
     #include <string>                             // std::string
     #include <vector>                             // std::vector
@@ -59,7 +62,9 @@ struct ManagerOptions {
 struct ManagerContext {
     xscene::system::ILauncher& launcher;
     xscene::system::IDesktop& desktop;
+    xscene::system::IKeyboard& keyboard; // of the macros
     xscene::system::IProcesses& processes;
+    xscene::startup::IStartup& startup;
     x::app::Environment environment;
     xscene::apply::Sleep sleep;
 };
@@ -110,6 +115,14 @@ class Manager {
         // What the loads of this scene opened and is still there
         _nodiscard xscene::apply::Record opened(const std::string& name) const;
         _nodiscard xscene::apply::Closer closer(void) const;
+        /* login */
+        // What the login rules (login.close of the settings) would ask to close now
+        _nodiscard std::vector<xscene::apply::Target> loginTargets(void) const;
+        // Wait login.delay seconds, tick is given the seconds left. False: cancelLogin() was called meanwhile
+        _nodiscard bool waitLogin(const std::function<void(const int)>& tick = {});
+        void armLogin(void) const; // a countdown starts: the cancel of an earlier one is forgotten
+        _nodiscard bool loginCancelled(void) const; // of the countdown armed, true once
+        void cancelLogin(void) const; // of the countdown running, in this process or another one
         /* automatic snapshot */
         bool saveSession(void); // false: the windows cannot be listed, or there is none
         _nodiscard xscene::apply::LoadReport restore(const bool dryRun, xscene::apply::Progress progress = {}); // throws when there is nothing
@@ -132,9 +145,10 @@ class Manager {
         inline void dismissSession(void) const {this->_session.dismiss();};
         inline void forgetSession(void) const  {this->_session.forget();};
         /* getter */
-        _nodiscard inline std::vector<std::string> names(void) const   {return this->_store.names();};
+        _nodiscard inline xscene::startup::IStartup& startup(void) const            {return this->_context.startup;};
+        _nodiscard inline std::vector<std::string> names(void) const                {return this->_store.names();};
         _nodiscard inline std::filesystem::path file(const std::string& name) const {return this->_store.file(name);};
-        _nodiscard inline bool contains(const std::string& name) const {return this->_store.contains(name);};
+        _nodiscard inline bool contains(const std::string& name) const              {return this->_store.contains(name);};
         _nodiscard inline xscene::scene::Scene scene(const std::string& name) const {return this->_store.load(name);};
         _nodiscard inline const xscene::manage::ManagerOptions& options(void) const {return this->_options;};
 

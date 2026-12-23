@@ -42,11 +42,12 @@ struct DesktopEntry {
     bool hidden = false; // Hidden=true: removed by the user
     bool noDisplay = false; // not in the menus
     bool terminal = false; // runs inside a terminal
+    bool autostart = true; // X-GNOME-Autostart-enabled
 };
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */
-// Group [Desktop Entry] of the file. nullopt: not an application
+// Group [Desktop Entry] of the file. nullopt: not an application (a hidden file needs no type, it hides another one)
 _nodiscard std::optional<xscene::app::DesktopEntry> parse_desktop_entry(std::string_view id, std::string_view content);
 
 // Arguments of an Exec line, quotes removed, field codes kept

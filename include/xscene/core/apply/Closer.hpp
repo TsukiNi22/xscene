@@ -84,6 +84,8 @@ class Closer {
         // ---------- Pre-Function -------- //
         // Every window but the protected ones and the ones of the applications to keep
         _nodiscard std::vector<xscene::apply::Target> others(const std::vector<std::string>& keep) const;
+        // The windows of these applications, and their programs which show no window, the protected ones left out
+        _nodiscard std::vector<xscene::apply::Target> named(const std::vector<std::string>& names) const;
         // Ask them to close, an application may keep its window (unsaved work)
         void ask(const std::vector<xscene::apply::Target>& targets);
         // ask() then wait for the timeout. Return: the ones still open
