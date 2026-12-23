@@ -61,15 +61,19 @@ What the unit tests cannot reach: the real desktop, terminals and programs.
 36. On X11, `xscene record try --global`: the window stays on top, the count grows, its own clicks are not recorded.
 37. `Password next`, type, change window: nothing of the password in the review.
 38. `ctrl+alt+end` ends it; `Cancel` writes nothing.
+39. In a recording: `read -s v` then a value, `ssh` to a test host, `sudo -S -k true`: each is a `secret:` step.
+40. In a recording open `vim`, `htop` and a shell with a custom prompt, change of window: no reply is a step.
+41. A recording with `Ctrl+F3` and `Alt+]`: both stay steps.
+42. After `record --global` stops: the password warning stays, the list is editable, a bad line is refused, `Save` keeps the edit.
 
 ## X11 and Sway
-39. On each: `xscene snapshot now`, close, `xscene load now`: windows come back on their workspace.
-40. On each: a macro typed into its window, and `close_others` asking first.
+43. On each: `xscene snapshot now`, close, `xscene load now`: windows come back on their workspace.
+44. On each: a macro typed into its window, and `close_others` asking first.
 
 ## Windows
-41. The zip on a clean machine: `xscene.exe --version` and `--gui` start.
-42. A scene with a Windows Terminal tab and split, an app placed, then `close_others`.
-43. An elevated window: refused and said, the rest of the load goes on.
-44. `xscene startup disable <name>`: off in the Task Manager; `startup restore`: on again.
-45. An entry of every user: `disable` says an administrator is needed, nothing changes.
-46. `xscene auto on` and `login on`: both start at the next login.
+45. The zip on a clean machine: `xscene.exe --version` and `--gui` start.
+46. A scene with a Windows Terminal tab and split, an app placed, then `close_others`.
+47. An elevated window: refused and said, the rest of the load goes on.
+48. `xscene startup disable <name>`: off in the Task Manager; `startup restore`: on again.
+49. An entry of every user: `disable` says an administrator is needed, nothing changes.
+50. `xscene auto on` and `login on`: both start at the next login.

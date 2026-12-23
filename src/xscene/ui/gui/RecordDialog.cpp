@@ -19,18 +19,24 @@ File Description:
 \**************************************************************/
 
 #define _Attribute
+#define _Exception
 #include <utils/utils.hpp>
 #include "xscene/ui/gui/RecordDialog.hpp"
+#include "xscene/core/macro/Step.hpp"
 #include <x/ui/widgets/basics.hpp>
+#include <QStringList>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <optional>
 #include <QString>
+#include <utility>
 #include <chrono>
 #include <string>
+#include <vector>
 
 static constexpr int RECORD_WIDTH = 440;
 static constexpr std::chrono::milliseconds POLL{20};
+static constexpr const char* HINT = "    "; // of a line which is no step: how to store a secret
 
 void xscene::ui::gui::RecordDialog::show_(void)
 {
@@ -53,7 +59,7 @@ void xscene::ui::gui::RecordDialog::review_(void)
     this->_steps = this->_recorder.finish();
     for (const std::string& step: this->_steps) {
         lines += QString::fromStdString(step) + '\n';
-        if (step.starts_with("secret:")) lines += QString::fromStdString("    secret-tool store --label=xscene xscene " + step.substr(7)) + '\n';
+        if (step.starts_with("secret:")) lines += QString::fromStdString(HINT + ("secret-tool store --label=xscene xscene " + step.substr(7))) + '\n';
     }
     this->_state->setText(QString::fromStdString(this->_texts.get(this->_steps.empty() ? "gui.record.nothing" : "gui.record.review")));
     this->_list->setPlainText(lines);
@@ -64,6 +70,31 @@ void xscene::ui::gui::RecordDialog::review_(void)
     this->_cancel->setFocus();
 }
 
+void xscene::ui::gui::RecordDialog::save_(void)
+{
+    const QStringList lines = this->_list->toPlainText().split('\n', Qt::SkipEmptyParts);
+    std::vector<std::string> steps;
+
+    for (const QString& line: lines) {
+        if (line.startsWith(HINT) || line.trimmed().isEmpty()) continue;
+        const std::string step = line.toStdString();
+        try {
+            (void)xscene::macro::parse_step(step);
+        } catch (const utils::exception::IException& e) {
+            // The dialog stays: the line is corrected or removed
+            this->_state->setText(QString::fromStdString(e.info()));
+            return;
+        }
+        steps.push_back(step);
+    }
+    if (steps.empty()) {
+        this->_state->setText(QString::fromStdString(this->_texts.get("gui.record.empty")));
+        return;
+    }
+    this->_steps = std::move(steps);
+    this->accept();
+}
+
 void xscene::ui::gui::RecordDialog::build_(void)
 {
     QVBoxLayout* page = new QVBoxLayout(this);
@@ -71,8 +102,8 @@ void xscene::ui::gui::RecordDialog::build_(void)
 
     this->_state = x::ui::make_label(QString(), x::ui::Role::Subtitle, this);
     this->_state->setWordWrap(true);
+    this->_warning = x::ui::make_label(x::ui::translate(this->_texts, "gui.record.warning"), x::ui::Role::Muted, this);
     this->_list = new QPlainTextEdit(this);
-    this->_list->setReadOnly(true);
     this->_list->setVisible(false);
     this->_password = x::ui::make_button(x::ui::translate(this->_texts, "gui.record.password"), x::ui::ButtonKind::Normal, std::nullopt, this);
     this->_stop = x::ui::make_button(x::ui::translate(this->_texts, "gui.record.stop"), x::ui::ButtonKind::Primary, std::nullopt, this);
@@ -85,6 +116,7 @@ void xscene::ui::gui::RecordDialog::build_(void)
         one->setDefault(false);
     }
     page->addWidget(this->_state);
+    page->addWidget(this->_warning);
     page->addWidget(this->_list);
     buttons->addWidget(this->_password);
     buttons->addStretch(1);
@@ -97,7 +129,7 @@ void xscene::ui::gui::RecordDialog::build_(void)
         (void)this->_recording.poll(std::chrono::milliseconds{0}); // what was typed just before the click
         this->review_();
     });
-    (void)QObject::connect(this->_save, &QPushButton::clicked, this, &QDialog::accept);
+    (void)QObject::connect(this->_save, &QPushButton::clicked, this, [this](void) {this->save_();});
     (void)QObject::connect(this->_cancel, &QPushButton::clicked, this, &QDialog::reject);
     this->setWindowTitle("REC - xscene");
     this->setWindowFlag(Qt::WindowStaysOnTopHint);

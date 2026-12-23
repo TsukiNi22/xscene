@@ -39,8 +39,9 @@ namespace xscene::ui::gui { // namespace start
 //----------------------------------------------------------------//
 /* CLASS */
 /*
- * Stays above the other windows while the keys are read. Stop (button or stop key) shows the steps: accepted on
- * "Save", rejected on anything else. Nothing is saved here (no moc)
+ * Stays above the other windows while the keys are read, and says that what is typed there is recorded: nothing tells
+ * a password from the rest in another window. Stop (button or stop key) shows the steps to check and edit: accepted on
+ * "Save" when each is understood, rejected on anything else. Nothing is saved here (no moc)
 */
 class RecordDialog: public QDialog {
     private:
@@ -48,9 +49,10 @@ class RecordDialog: public QDialog {
         xscene::macro::Recorder& _recorder;
         x::design::Texts _texts;
         std::string _stopKey; // shown with the indicator
-        std::vector<std::string> _steps; // once stopped
+        std::vector<std::string> _steps; // once stopped, as edited on "Save"
         QTimer* _timer = nullptr;
         QLabel* _state = nullptr;
+        QLabel* _warning = nullptr; // while recording
         QPlainTextEdit* _list = nullptr;
         QPushButton* _password = nullptr;
         QPushButton* _stop = nullptr;
@@ -62,6 +64,7 @@ class RecordDialog: public QDialog {
         void show_(void); // the indicator and the number of steps
         void poll_(void); // the keys pressed since the last time
         void review_(void); // the recording is over: its steps are shown
+        void save_(void); // the edited steps are read back, a wrong one keeps the dialog open
     public:
         // ------------ Function ---------- //
         /* getter */

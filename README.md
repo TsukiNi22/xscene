@@ -147,8 +147,9 @@ keys = ["ctrl+t", "text:example.org", "enter"]
 | `run:<command>` | command of the shell |
 | `secret:<name>` | value read from the system keyring |
 
-A recording is shown before it is saved. A password prompt becomes a `secret:` step, check the list.
-In a terminal `Ctrl+]` ends it; with `--global` the Stop button or `record.stop_key` of the settings.
+A recording is shown before saving, and terminal passwords become `secret:` steps.
+With `--global`, other windows are recorded unless `Password next` is on.
+`Ctrl+]` ends a terminal recording, the Stop button or `record.stop_key` a global one.
 
 A macro stops when its window loses the focus. Store a secret, never write it in a scene:
 ```bash

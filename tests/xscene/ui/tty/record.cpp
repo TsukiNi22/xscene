@@ -40,12 +40,14 @@ class EchoPty final: public x::term::IPty {
         struct Answer {
             std::string shown;
             bool echo = true; // of what is typed next
+            std::optional<xscene::macro::LineState> state = std::nullopt; // of the terminal, after this line
         };
 
         std::deque<Answer> answers; // one per line
         std::string pending;
         std::string written;
         x::term::PtyOptions options;
+        std::optional<xscene::macro::LineState> state; // nullopt: the system does not tell
         bool echo = true;
         bool gone = false;
         bool terminated = false;
@@ -74,6 +76,7 @@ class EchoPty final: public x::term::IPty {
                 if (this->answers.empty()) continue;
                 this->pending += this->answers.front().shown;
                 this->echo = this->answers.front().echo;
+                this->state = this->answers.front().state;
                 this->answers.pop_front();
             }
         }
@@ -96,10 +99,24 @@ struct Recording {
     {
         for (const std::string& chunk: chunks)
             this->terminal.type(chunk);
-        xscene::ui::tty::record_terminal(this->terminal, this->pty, this->recorder, {}, [this]() {return this->time += this->pace;});
+        xscene::ui::tty::record_terminal(this->terminal, this->pty, this->recorder, {}, [this]() {return this->pty.state;},
+            [this]() {return this->time += this->pace;});
         return this->recorder.finish();
     }
 };
+
+// The steps of "a", what the terminal answers, then "b"
+static std::vector<std::string> around(const std::string& reply)
+{
+    Recording recording;
+
+    return recording.run({"a", reply, "b", "\x1d"});
+}
+
+// Echo off and line by line, as sudo or "read -s" leave their terminal
+static constexpr xscene::macro::LineState HIDDEN{false, true};
+static constexpr xscene::macro::LineState SHOWN{true, true};
+static constexpr xscene::macro::LineState EDITED{false, false}; // a shell editing its own line
 
 TEST(TerminalRecording, TheLinesTypedAreNoted)
 {
@@ -175,4 +192,92 @@ TEST(TerminalRecording, ThePromptsOfAPassword)
     EXPECT_FALSE(xscene::ui::tty::asks_secret("password: saved\r\n$ "));
     EXPECT_FALSE(xscene::ui::tty::asks_secret("Name: "));
     EXPECT_EQ(xscene::ui::tty::visible_text("\x1b]0;title\x07" "a\x1b[31mb\x1b(B\r\n"), "ab\n"); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, TheEchoFlagOfTheTerminalHidesWhatIsTyped)
+{
+    Recording recording;
+    recording.pty.answers = {{"\r\nPIN: ", false, HIDDEN}, {"\r\n$ ", true, EDITED}};
+
+    EXPECT_EQ(recording.run({"unlock", "\r", "1234\r", "w", "\r", "\x1d"}),
+        (std::vector<std::string>{"text:unlock", "enter", "secret:s.password1", "enter", "text:w", "enter"}));
+}
+
+TEST(TerminalRecording, TheEchoFlagCountsBeforeWhatTheShellShows)
+{
+    Recording recording; // echoes, and asks nothing: only the flag says it is a secret
+    recording.pty.state = HIDDEN;
+
+    EXPECT_EQ(recording.run({"ab\r", "\x1d"}), (std::vector<std::string>{"secret:s.password1", "enter"}));
+}
+
+TEST(TerminalRecording, ALineEditedByItsProgramIsNotASecret)
+{
+    Recording recording;
+    recording.pty.state = EDITED;
+
+    EXPECT_EQ(recording.run({"ls", "\r", "\x1d"}), (std::vector<std::string>{"text:ls", "enter"}));
+    EXPECT_FALSE(SHOWN.secret());
+    EXPECT_TRUE(HIDDEN.secret());
+}
+
+TEST(TerminalRecording, DeviceAttributesAreNotSteps)
+{
+    EXPECT_EQ(around("\x1b[?62;22c"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+    EXPECT_EQ(around("\x1b[>1;4000;0c"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, ACursorPositionIsNotAStep)
+{
+    EXPECT_EQ(around("\x1b[24;80R"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+    EXPECT_EQ(around("\x1b[1;40R"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, TheFirstLineIsF3UnlessThePositionWasAsked)
+{
+    Recording typed;
+    Recording asked;
+    asked.pty.answers = {{"\x1b[6n", true}}; // xstyle: ignore LU-ANSI (input of the test)
+
+    EXPECT_EQ(typed.run({"\x1b[1;5R", "\x1d"}), (std::vector<std::string>{"ctrl+f3"})); // xstyle: ignore LU-ANSI (input of the test)
+    EXPECT_EQ(asked.run({"a\r", "\x1b[1;5R", "b", "\x1d"}), (std::vector<std::string>{"text:a", "enter", "text:b"})); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, AColourIsNotAStep)
+{
+    Recording recording;
+
+    EXPECT_EQ(around("\x1b]11;rgb:1e1e/1e1e/1e1e\x07"), (std::vector<std::string>{"text:ab"}));
+    // Cut between two reads, ended by "ESC \"
+    EXPECT_EQ(recording.run({"a", "\x1b]10;rgb:ff", "ff/ffff/ffff\x1b", "\\", "b", "\x1d"}), (std::vector<std::string>{"text:ab"}));
+    EXPECT_EQ(recording.pty.written, "a\x1b]10;rgb:ffff/ffff/ffff\x1b\\b");
+}
+
+TEST(TerminalRecording, ADeviceControlStringIsNotAStep)
+{
+    EXPECT_EQ(around("\x1bP1$r0m\x1b\\"), (std::vector<std::string>{"text:ab"}));
+}
+
+TEST(TerminalRecording, AFocusChangeIsNotAStep)
+{
+    EXPECT_EQ(around("\x1b[I\x1b[O"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, AMouseReportIsNotAStep)
+{
+    EXPECT_EQ(around("\x1b[<0;10;5M\x1b[<0;10;5m"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+    EXPECT_EQ(around("\x1b[M !!"), (std::vector<std::string>{"text:ab"})); // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, AnAltKeyWhichStartsLikeAReplyIsKept)
+{
+    Recording alone;
+    Recording followed;
+
+    alone.terminal.type("\x1b]");
+    for (int i = 0; i < 30; ++i)
+        alone.terminal.idle();
+
+    EXPECT_EQ(alone.run({}), (std::vector<std::string>{"alt+]"}));
+    EXPECT_EQ(followed.run({"\x1b]", "1", "\r", "\x1d"}), (std::vector<std::string>{"alt+]", "text:1", "enter"}));
 }

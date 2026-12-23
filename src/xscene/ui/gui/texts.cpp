@@ -74,7 +74,10 @@ _nodiscard x::design::Texts xscene::ui::gui::gui_texts(const x::design::Language
     texts.add("gui.record.hidden", "Password: not recorded, ends with Enter or Tab", "Mot de passe : non enregistré, finit par Entrée ou Tab");
     texts.add("gui.record.password", "Password next", "Mot de passe ensuite");
     texts.add("gui.record.stop", "Stop", "Arrêter");
-    texts.add("gui.record.review", "Check the steps before saving", "Vérifier les étapes avant d'enregistrer");
+    texts.add("gui.record.review", "Check and edit the steps before saving", "Vérifier et corriger les étapes avant d'enregistrer");
+    texts.add("gui.record.warning", "Everything typed in other windows is recorded, passwords too, unless \"Password next\" is on",
+        "Tout ce qui est tapé dans les autres fenêtres est enregistré, mots de passe compris, sauf si « Mot de passe ensuite » est actif");
+    texts.add("gui.record.empty", "No step left to save", "Plus aucune étape à enregistrer");
     texts.add("gui.record.nothing", "Nothing was recorded", "Rien n'a été enregistré");
     texts.add("gui.record.save", "Save", "Enregistrer");
     texts.add("gui.tray.load", "Load {name}", "Charger {name}");

@@ -30,6 +30,7 @@ File Description:
 #include "xscene/platform/CaptureAdapter.hpp"
 #include "xscene/core/startup/XdgStartup.hpp"
 #include "xscene/core/macro/Recorder.hpp"
+#include "xscene/platform/line_state.hpp"
 #include "xscene/core/scene/folders.hpp"
 #include "xscene/core/system/errors.hpp"
 #include "xscene/ui/tty/record.hpp"
@@ -134,7 +135,7 @@ void xscene::Xscene::record_(xscene::manage::Manager& manager)
     xscene::macro::Recorder recorder(target + "." + name);
     const std::unique_ptr<x::term::ITerminal> terminal = x::term::make_terminal();
     x::term::Pty pty;
-    xscene::ui::tty::record_terminal(*terminal, pty, recorder, shell);
+    xscene::ui::tty::record_terminal(*terminal, pty, recorder, shell, [&pty](void) {return xscene::platform::line_state(pty);});
 
     xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, true});
     this->_exit = cli.keep(target, {name, after, recorder.finish()});

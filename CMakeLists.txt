@@ -121,6 +121,7 @@ set(SRC_SHARED
 
     ## Ui (sub-part: tty)
     src/xscene/ui/tty/Tty.cpp
+    src/xscene/ui/tty/ReplyFilter.cpp
     src/xscene/ui/tty/record.cpp
 )
 
@@ -137,11 +138,17 @@ if(XSCENE_GUI)
     )
 endif()
 
-# Platform (sub-part: processes of the system)
+# Platform (sub-part: what each system does its own way)
 if(WIN32)
-    list(APPEND SRC_SHARED src/xscene/platform/windows/SystemProcesses.cpp)
+    list(APPEND SRC_SHARED
+        src/xscene/platform/windows/SystemProcesses.cpp
+        src/xscene/platform/windows/line_state.cpp
+    )
 else()
-    list(APPEND SRC_SHARED src/xscene/platform/linux/SystemProcesses.cpp)
+    list(APPEND SRC_SHARED
+        src/xscene/platform/linux/SystemProcesses.cpp
+        src/xscene/platform/linux/line_state.cpp
+    )
 endif()
 
 add_library(${TARGET}_core STATIC ${SRC_SHARED})

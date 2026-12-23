@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #define _IOManip
 #include <utils/utils.hpp>
+#include "xscene/ui/tty/ReplyFilter.hpp"
 #include "xscene/ui/tty/record.hpp"
 #include <x/term/tui/input/KeyParser.hpp>
 #include <x/term/tui/input/Key.hpp>
@@ -39,6 +40,7 @@ File Description:
 static constexpr char STOP = '\x1d'; // Ctrl+]
 static constexpr std::size_t KEPT = 4096; // bytes of output looked at
 static constexpr std::chrono::milliseconds TICK{10}; // waited for the shell, then for the keys
+static constexpr std::size_t REPLY_TICKS = 25; // without a key before the start of a reply is taken as typed
 static constexpr const char* TITLE = "\x1b]0;REC - Ctrl+] stops the recording\x07";
 static constexpr std::array<std::string_view, 5> PROMPTS = {"password", "passphrase", "mot de passe", "passwort", "passcode"};
 
@@ -106,12 +108,15 @@ class Relay {
         x::term::ITerminal& _terminal;
         x::term::IPty& _pty;
         xscene::macro::Recorder& _recorder;
+        const xscene::macro::LineStateSource& _lineState;
         const xscene::macro::Clock& _now;
         x::term::KeyParser _parser;
+        xscene::ui::tty::ReplyFilter _replies;
         std::string _output; // the last bytes of the shell
         std::string _echo; // what it wrote since the typing of a line started
         std::chrono::steady_clock::time_point _last; // key typed
         std::size_t _reads = 0; // of the keyboard which gave characters to this line
+        std::size_t _waited = 0; // ticks without a key while something is held
         bool _retitle = true;
         bool _started = false; // a key was typed
 
@@ -124,37 +129,44 @@ class Relay {
             return on != std::string::npos && (off == std::string::npos || on > off);
         }
 
-        void character_(const char32_t c)
+        // The flags of the terminal: the program reads a line and does not show it
+        _nodiscard inline bool hidden_(void) const
+        {
+            const std::optional<xscene::macro::LineState> state = this->_lineState ? this->_lineState() : std::nullopt;
+            return state.has_value() && state->secret();
+        }
+
+        // The flags first, then the wording of the prompt for what they do not tell (ssh, sudo -S, Windows)
+        void character_(const char32_t c, const bool hidden)
         {
             std::string text;
 
-            if (this->_reads == 0 && !this->_recorder.concealing() && xscene::ui::tty::asks_secret(this->_output)) this->_recorder.conceal();
+            if (hidden || (this->_reads == 0 && xscene::ui::tty::asks_secret(this->_output))) this->_recorder.conceal();
             x::term::encode_utf8(c, text);
             this->_recorder.text(text);
         }
 
-        void key_(const x::term::Key& key)
+        void key_(const x::term::Key& key, const bool hidden)
         {
             if (key.code == x::term::KeyCode::None) return;
-            if (key.code == x::term::KeyCode::Char && !key.ctrl && !key.alt) return this->character_(key.ch);
-            // A line typed over several reads of which nothing came back: the application hides it
-            if (key.code == x::term::KeyCode::Enter && this->_reads >= 2 && !this->full_screen_() && xscene::ui::tty::visible_text(this->_echo).empty())
+            if (key.code == x::term::KeyCode::Char && !key.ctrl && !key.alt) return this->character_(key.ch, hidden);
+            // A line the terminal hides, or typed over several reads of which nothing came back
+            if (key.code == x::term::KeyCode::Enter
+                && (hidden || (this->_reads >= 2 && !this->full_screen_() && xscene::ui::tty::visible_text(this->_echo).empty())))
                 this->_recorder.drop();
             this->_recorder.key(step_name(key));
         }
     public:
-        // ------------ Function ---------- //
-        // No key this tick, a lone ESC is the Escape key
-        inline void idle(void) {if (this->_parser.pending()) this->events(this->_parser.flush());};
-
         // ---------- Pre-Function -------- //
         bool output(void); // false: the shell is gone
-        void events(const std::vector<x::term::Event>& events);
+        void events(const std::vector<x::term::Event>& events, const bool hidden);
+        void idle(void); // no key this tick
         bool input(std::string_view bytes); // false: the stop key
 
         // ---------- Constructor --------- //
-        Relay(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, const xscene::macro::Clock& now)
-        : _terminal{terminal}, _pty{pty}, _recorder{recorder}, _now{now}, _last{now()} { /* Nothing */ };
+        Relay(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, const xscene::macro::LineStateSource& lineState,
+            const xscene::macro::Clock& now)
+        : _terminal{terminal}, _pty{pty}, _recorder{recorder}, _lineState{lineState}, _now{now}, _last{now()} { /* Nothing */ };
 };
 
 bool Relay::output(void)
@@ -171,6 +183,7 @@ bool Relay::output(void)
     }
     const std::string_view bytes(buffer.data(), count);
     this->_terminal.write(bytes);
+    this->_replies.shown(bytes);
     this->_output += bytes;
     if (this->_output.size() > KEPT) this->_output.erase(0, this->_output.size() - KEPT);
     if (this->_reads != 0 && this->_echo.size() < KEPT) this->_echo += bytes;
@@ -178,7 +191,7 @@ bool Relay::output(void)
     return true;
 }
 
-void Relay::events(const std::vector<x::term::Event>& events)
+void Relay::events(const std::vector<x::term::Event>& events, const bool hidden)
 {
     bool characters = false;
     bool line = false; // ended
@@ -189,7 +202,7 @@ void Relay::events(const std::vector<x::term::Event>& events)
         if (this->_started) this->_recorder.pause(std::chrono::duration_cast<std::chrono::milliseconds>(this->_now() - this->_last));
         this->_started = true;
         this->_last = this->_now();
-        this->key_(*key);
+        this->key_(*key, hidden);
         if (key->code == x::term::KeyCode::Char && !key->ctrl && !key->alt) characters = true;
         if (key->code == x::term::KeyCode::Enter) line = true;
     }
@@ -207,13 +220,33 @@ bool Relay::input(std::string_view bytes)
     const std::string_view kept = bytes.substr(0, stop);
 
     if (!kept.empty()) {
+        // Read before the shell gets the keys: a program shows again as soon as it has its line
+        const bool hidden = this->hidden_();
         this->_pty.write(kept);
-        this->events(this->_parser.feed(kept));
+        this->_waited = 0;
+        // The shell gets everything, the answers of the terminal are kept out of the keys only
+        this->events(this->_parser.feed(this->_replies.feed(kept)), hidden);
     }
     return stop == std::string_view::npos;
 }
 
-void xscene::ui::tty::record_terminal(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, x::term::PtyOptions shell, const xscene::macro::Clock& now)
+void Relay::idle(void)
+{
+    std::vector<x::term::Event> typed;
+
+    // A lone ESC is the Escape key at once, the start of a longer sequence gets more time
+    if (this->_replies.holding()) {
+        if (!this->_replies.lone() && ++this->_waited < REPLY_TICKS) return;
+        typed = this->_parser.feed(this->_replies.release());
+    }
+    if (this->_parser.pending())
+        for (const x::term::Event& event: this->_parser.flush())
+            typed.push_back(event);
+    if (!typed.empty()) this->events(typed, this->hidden_());
+}
+
+void xscene::ui::tty::record_terminal(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, x::term::PtyOptions shell,
+    const xscene::macro::LineStateSource& lineState, const xscene::macro::Clock& now)
 {
     // The terminal is given back whatever happens
     struct Raw {
@@ -233,7 +266,7 @@ void xscene::ui::tty::record_terminal(x::term::ITerminal& terminal, x::term::IPt
     shell.environment["XSCENE_RECORDING"] = "1";
     pty.start(shell);
 
-    Relay relay(terminal, pty, recorder, now);
+    Relay relay(terminal, pty, recorder, lineState, now);
     while (true) {
         // The shell is gone: nothing more to type
         if (!relay.output()) {

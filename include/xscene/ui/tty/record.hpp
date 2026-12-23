@@ -23,7 +23,8 @@ File Description:
     /* INCLUDE */
     #define _Attribute
     #include <utils/utils.hpp>                   // _nodiscard
-    #include "xscene/core/macro/Recorder.hpp"    // xscene::macro::Recorder
+    #include "xscene/core/macro/LineState.hpp"   // xscene::macro::LineStateSource
+    #include "xscene/core/macro/Recorder.hpp"    // xscene::macro::Recorder, Clock
     #include <x/term/tui/terminal/ITerminal.hpp> // x::term::ITerminal
     #include <x/term/pty/IPty.hpp>               // x::term::IPty, PtyOptions
     #include <string_view>                       // std::string_view
@@ -40,10 +41,12 @@ _nodiscard std::string visible_text(std::string_view output);
 _nodiscard bool asks_secret(std::string_view output);
 
 /*
- * Ctrl+] or the end of the shell stops. What is typed without being shown, or after a password prompt, is not kept.
- * Throws when the terminal cannot be taken or the shell cannot start
+ * Ctrl+] or the end of the shell stops. A secret is not kept: what is typed while lineState says the terminal hides it,
+ * else (ssh, sudo -S, Windows) after a password prompt or without being shown. What the terminal answers to the
+ * programs is not a step. Throws when the terminal cannot be taken or the shell cannot start
 */
-void record_terminal(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, x::term::PtyOptions shell, const xscene::macro::Clock& now = std::chrono::steady_clock::now);
+void record_terminal(x::term::ITerminal& terminal, x::term::IPty& pty, xscene::macro::Recorder& recorder, x::term::PtyOptions shell,
+    const xscene::macro::LineStateSource& lineState, const xscene::macro::Clock& now = std::chrono::steady_clock::now);
 
 } // namespace end
 
