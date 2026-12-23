@@ -3,13 +3,19 @@ set(TARGET xscene)
 if(NOT CMAKE_TOOLCHAIN_FILE AND NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++)
 endif()
-project(${TARGET} VERSION 0.1.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
 
 # =========================
 # Options
 # =========================
 option(XSCENE_STABLE_RELEASE "Channel as stable release" OFF)
 option(BUILD_TESTS "Build unit tests" OFF)
+if(WIN32)
+    set(XSCENE_GUI_DEFAULT OFF)
+else()
+    set(XSCENE_GUI_DEFAULT ON)
+endif()
+option(XSCENE_GUI "Build the window and the tray icon (Qt 6.5)" ${XSCENE_GUI_DEFAULT})
 
 # =========================
 # Compilateur & Standard
@@ -26,6 +32,9 @@ add_compile_definitions(XSCENE_VERSION="${PROJECT_VERSION}")
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
 set(X_COMPONENTS app term desktop)
+if(XSCENE_GUI)
+    list(APPEND X_COMPONENTS ui) # Qt theme, widgets and tray
+endif()
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_desktop) # fakes of the tests
 endif()
@@ -82,6 +91,8 @@ set(SRC_SHARED
 
     ## Core (sub-part: apply)
     src/xscene/core/apply/Loader.cpp
+    src/xscene/core/apply/Protected.cpp
+    src/xscene/core/apply/Snapshot.cpp
 
     ## Core (sub-part: settings)
     src/xscene/core/settings/Settings.cpp
@@ -101,6 +112,16 @@ set(SRC_SHARED
     ## Ui (sub-part: tty)
     src/xscene/ui/tty/Tty.cpp
 )
+
+# Ui (sub-part: gui)
+if(XSCENE_GUI)
+    list(APPEND SRC_SHARED
+        src/xscene/ui/gui/texts.cpp
+        src/xscene/ui/gui/review.cpp
+        src/xscene/ui/gui/MainWindow.cpp
+        src/xscene/ui/gui/run.cpp
+    )
+endif()
 
 # Platform (sub-part: processes of the system)
 if(WIN32)
@@ -139,6 +160,10 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::term
     x::desktop
 )
+if(XSCENE_GUI)
+    target_link_libraries(${TARGET}_core PUBLIC x::ui)
+    target_compile_definitions(${TARGET}_core PUBLIC XSCENE_GUI)
+endif()
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 if(MINGW)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
@@ -157,6 +182,14 @@ x_build_types(${TARGET})
 include(GNUInstallDirs)
 install(TARGETS ${TARGET} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
+if(UNIX AND NOT APPLE)
+    # GNOME Shell side of the windows (enabled by the user)
+    install(DIRECTORY ${CMAKE_SOURCE_DIR}/extension/xscene@tsukini22.github.io DESTINATION ${CMAKE_INSTALL_DATADIR}/gnome-shell/extensions)
+    if(XSCENE_GUI)
+        install(FILES ${CMAKE_SOURCE_DIR}/assets/xscene.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+        install(FILES ${CMAKE_SOURCE_DIR}/assets/xscene.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    endif()
+endif()
 
 # =========================
 # Utils

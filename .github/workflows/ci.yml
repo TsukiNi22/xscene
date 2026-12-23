@@ -23,7 +23,7 @@ jobs:
     if: needs.decide.outputs.ignore == 'false'
     uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.6.0
     with:
-      dependencies: libx libx-db libx-as json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
+      dependencies: libx libx-db libx-as libx-ui-dev libx-testkit-ui-dev qt6-qtbase-gui dejavu-sans-fonts json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
       windows: false
 
   packages:
@@ -33,7 +33,7 @@ jobs:
     with:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSCENE_STABLE_RELEASE
-      dependencies: libx json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
+      dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
       packages: xscene
       windows: false
     secrets: inherit
