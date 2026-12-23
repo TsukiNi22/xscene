@@ -34,7 +34,6 @@ long long xscene::platform::SystemLauncher::start(const xscene::system::Launch& 
 {
     if (launch.argv.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no program to start");
     const std::vector<std::string> arguments(launch.argv.begin() + 1, launch.argv.end());
-    // The one call of the detached start of libx
     return x::app::start_detached(launch.argv.front(), arguments, {launch.folder, launch.environment});
 }
 
@@ -50,6 +49,5 @@ int xscene::platform::SystemLauncher::attach(const xscene::system::Launch& launc
 {
     if (launch.argv.empty()) return -1;
     const std::vector<std::string> arguments(launch.argv.begin() + 1, launch.argv.end());
-    // The one call of the attached run of libx
     return x::app::run_attached(launch.argv.front(), arguments);
 }

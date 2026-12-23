@@ -39,8 +39,7 @@ _nodiscard x::desktop::WindowsOptions windows_options(void); // session of this 
 //----------------------------------------------------------------//
 /* CLASS */
 /*
- * The one place where the windows of libx are used, with what it is asked to add:
- * the workspace of a window, its move and the focused one
+ * The one place where the windows of libx are used
 */
 class DesktopAdapter final: public xscene::system::IDesktop {
     private:
