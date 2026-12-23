@@ -18,6 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.0]
+
+### Added
+- Macros of a scene: keys, text, waits, `window:`, `run:` and `secret:` steps, stopped when the focus leaves
+- `startup`: list what starts with the session, disable an entry by an override, `enable` and `restore` it
+- `login on|off`: at login, ask the apps of `login.close` to close, after `login.delay` seconds to cancel
+
 ## [0.3.0]
 
 ### Added

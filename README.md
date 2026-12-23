@@ -17,6 +17,8 @@ Saves a working setup (terminals, apps, windows, macros) and brings it back.
 - **Terminals:** folders, commands, tabs, splits and tmux sessions.
 - **Apps:** files and URLs, window on its workspace and place.
 - **Snapshot:** what is open now becomes a scene.
+- **Macros:** keys, text and commands played in the window meant.
+- **Start-up:** apps of the login listed, turned off, put back.
 - **Clean-up:** other apps asked to close, killed only on your answer.
 - **Restart:** the automatic snapshot is offered again.
 - **Window and tray:** the same scenes, without a terminal (Qt).
@@ -88,6 +90,9 @@ xscene close work            # close what it opened, asked first
 xscene snapshot now          # save what is open as a scene
 xscene auto on               # save it regularly, from each login
 xscene restore               # reopen what was there before the restart
+xscene startup               # what starts with the session
+xscene startup disable sync  # turn one off, "restore" puts it back
+xscene login on              # at login, close the apps of login.close
 xscene list                  # the scenes
 xscene                       # the list, in the terminal
 xscene --gui                 # the window and its tray icon
@@ -101,6 +106,9 @@ xscene --doctor              # what of this computer is usable
 | `import <file>` | add a scene from elsewhere |
 | `trust <scene>` | show and approve a changed scene |
 | `watch` | the automatic snapshot, until stopped |
+| `startup enable <name>` | put one entry back |
+| `startup restore` | undo every `startup disable` |
+| `login cancel` | stop the countdown of the login rules |
 
 A scene, in `~/.config/xscene/scenes/work.toml`:
 ```toml
@@ -117,10 +125,38 @@ run = ["git status"]
 id = "org.mozilla.firefox"
 urls = ["https://example.org"]
 workspace = 2
+
+[[macro]]
+after = "app:org.mozilla.firefox"
+keys = ["ctrl+t", "text:example.org", "enter"]
+```
+
+| Macro step | Effect |
+| ---------- | ------ |
+| `ctrl+l`, `enter`, `f5` | keys pressed together |
+| `text:...` | text typed |
+| `wait:500ms`, `wait:2s` | pause |
+| `window:<app or title>` | wait for that window, type there |
+| `run:<command>` | command of the shell |
+| `secret:<name>` | value read from the system keyring |
+
+A macro stops when its window loses the focus. Store a secret, never write it in a scene:
+```bash
+secret-tool store --label=xscene xscene mail   # asks the value
+```
+
+Login rules, in `~/.config/xscene/settings.toml`:
+```toml
+[login]
+close = ["org.example.Updater"]
+delay = 15                  # seconds to cancel
 ```
 
 > [!NOTE]
-> Placing, closing other apps and snapshots need GNOME, KDE or Hyprland.
+> Placing, closing other apps, snapshots and macros need GNOME, KDE or Hyprland.
+
+> [!NOTE]
+> On Wayland, macros type through `/dev/uinput`. `xscene --doctor` says if it is writable.
 
 > [!IMPORTANT]
 > A forced close loses unsaved work. No option forces without asking.

@@ -40,3 +40,16 @@ What the unit tests cannot reach: the real desktop, terminals and programs.
 21. `xscene auto on`, log out and in: one `xscene` runs in the background.
 22. Restart the computer, open `xscene`: the earlier session is offered once, `No` is not asked again.
 23. `xscene auto off`: nothing of `xscene` starts at the next login.
+
+## Macros
+24. A macro `keys = ["text:echo ok", "enter"]` after a terminal: typed there, nowhere else.
+25. Click another window while a long `text:` is typed: the macro stops, nothing goes to the other window.
+26. `secret:<name>` with a locked keyring: asked by the keyring, then typed; nothing of it on the terminal.
+27. Accents and another keyboard layout: the text comes out as written.
+28. Without access to `/dev/uinput`: the load says why, everything else still opens.
+
+## Start-up and login
+29. `xscene startup disable <name>`, log out and in: it does not start. `startup restore`: it starts again.
+30. The entry disabled by xscene is shown as off by the settings of the desktop.
+31. `xscene login on` with a rule, log in: the countdown shows, `Cancel` leaves everything open.
+32. Let it end: the app is asked to close, an unsaved one stays listed, `Force` only on the click.
