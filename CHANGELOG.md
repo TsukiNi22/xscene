@@ -18,6 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0]
+
+### Added
+- `record <scene>`: typed text becomes a macro, reviewed before saving
+- `record --after <item>`: where the macro runs
+- `record --global`: keys of the desktop, in a window (X11, Windows)
+- `record.stop_key` in the settings, `ctrl+alt+end` by default
+- Windows: packages and a zip, start-up entries of the Run keys and Startup folders
+- Placing, closing, snapshots and macros on X11, Sway and Windows
+
+---
+
 ## [1.0.0]
 
 ### Added

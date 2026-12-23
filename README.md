@@ -17,7 +17,7 @@ Saves a working setup (terminals, apps, windows, macros) and brings it back.
 - **Terminals:** folders, commands, tabs, splits and tmux sessions.
 - **Apps:** files and URLs, window on its workspace and place.
 - **Snapshot:** what is open now becomes a scene.
-- **Macros:** keys, text and commands played in the window meant.
+- **Macros:** keys, text and commands, written or recorded.
 - **Start-up:** apps of the login listed, turned off, put back.
 - **Clean-up:** other apps asked to close, killed only on your answer.
 - **Restart:** the automatic snapshot is offered again.
@@ -80,6 +80,8 @@ The script adds the package mirror, imports its key, then installs with `--insta
 curl -fsSL https://tsukini22.github.io/xscene/setup.sh | bash -s -- --install
 ```
 
+Windows: unzip `xscene-windows-x64.zip` of the [latest release](https://github.com/TsukiNi22/xscene/releases/latest).
+
 ## Usage
 ```bash
 xscene new work              # a starting scene
@@ -90,6 +92,8 @@ xscene close work            # close what it opened, asked first
 xscene snapshot now          # save what is open as a scene
 xscene auto on               # save it regularly, from each login
 xscene restore               # reopen what was there before the restart
+xscene record work           # type, then Ctrl+] ends: saved as a macro
+xscene record work --global  # record the keys of the desktop, in a window
 xscene startup               # what starts with the session
 xscene startup disable sync  # turn one off, "restore" puts it back
 xscene login on              # at login, close the apps of login.close
@@ -140,6 +144,9 @@ keys = ["ctrl+t", "text:example.org", "enter"]
 | `run:<command>` | command of the shell |
 | `secret:<name>` | value read from the system keyring |
 
+A recording is shown before it is saved. A password prompt becomes a `secret:` step, check the list.
+In a terminal `Ctrl+]` ends it; with `--global` the Stop button or `record.stop_key` of the settings.
+
 A macro stops when its window loses the focus. Store a secret, never write it in a scene:
 ```bash
 secret-tool store --label=xscene xscene mail   # asks the value
@@ -153,10 +160,13 @@ delay = 15                  # seconds to cancel
 ```
 
 > [!NOTE]
-> Placing, closing other apps, snapshots and macros need GNOME, KDE or Hyprland.
+> Placing, closing other apps, snapshots and macros need GNOME, KDE, Hyprland, Sway, X11 or Windows.
 
 > [!NOTE]
-> On Wayland, macros type through `/dev/uinput`. `xscene --doctor` says if it is writable.
+> On Wayland, macros type through `/dev/uinput` (see `--doctor`) and `--global` is not available.
+
+> [!NOTE]
+> Windows: elevated windows are refused, start-up entries of every user need an administrator.
 
 > [!IMPORTANT]
 > A forced close loses unsaved work. No option forces without asking.

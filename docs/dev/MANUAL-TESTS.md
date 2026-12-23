@@ -53,3 +53,23 @@ What the unit tests cannot reach: the real desktop, terminals and programs.
 30. The entry disabled by xscene is shown as off by the settings of the desktop.
 31. `xscene login on` with a rule, log in: the countdown shows, `Cancel` leaves everything open.
 32. Let it end: the app is asked to close, an unsaved one stays listed, `Force` only on the click.
+
+## Recording
+33. `xscene record try --after terminal:1`, type a command, `Ctrl+]`: the steps shown are what was typed.
+34. In a recording run `sudo -k true`: the password is a `secret:` step, never in the list.
+35. Play the recorded macro with `xscene load try`.
+36. On X11, `xscene record try --global`: the window stays on top, the count grows, its own clicks are not recorded.
+37. `Password next`, type, change window: nothing of the password in the review.
+38. `ctrl+alt+end` ends it; `Cancel` writes nothing.
+
+## X11 and Sway
+39. On each: `xscene snapshot now`, close, `xscene load now`: windows come back on their workspace.
+40. On each: a macro typed into its window, and `close_others` asking first.
+
+## Windows
+41. The zip on a clean machine: `xscene.exe --version` and `--gui` start.
+42. A scene with a Windows Terminal tab and split, an app placed, then `close_others`.
+43. An elevated window: refused and said, the rest of the load goes on.
+44. `xscene startup disable <name>`: off in the Task Manager; `startup restore`: on again.
+45. An entry of every user: `disable` says an administrator is needed, nothing changes.
+46. `xscene auto on` and `login on`: both start at the next login.
