@@ -1,0 +1,13 @@
+# What the xsuite hub knows of this application
+name = "xscene"
+summary = "Saves a working setup of terminals, apps and windows and brings it back"
+repo = "https://github.com/TsukiNi22/xscene"
+docs = "https://tsukini22.github.io/xscene/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xscene" }
+
+[status]
+version = "xscene --version"
+process = "xscene"

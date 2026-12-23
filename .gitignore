@@ -1,4 +1,6 @@
 ## Compilation
+/xscene
+/unit_tests
 *.o
 *.a
 *.so
