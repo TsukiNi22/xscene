@@ -24,6 +24,7 @@ File Description:
 #include "xscene/core/scene/SceneParser.hpp"
 #include "xscene/core/terminal/drivers.hpp"
 #include "xscene/core/terminal/Opener.hpp"
+#include "xscene/core/apply/Snapshot.hpp"
 #include "xscene/core/scene/describe.hpp"
 #include "xscene/core/manage/Manager.hpp"
 #include "xscene/core/manage/editor.hpp"
@@ -159,11 +160,35 @@ _nodiscard xscene::apply::LoadReport xscene::manage::Manager::load(const std::st
     return loader.load(scene, dryRun);
 }
 
+_nodiscard xscene::scene::Scene xscene::manage::Manager::snapshot(const std::string& name, const bool overwrite, const bool dryRun)
+{
+    x::app::check_name(name);
+    const bool exists = this->_store.contains(name);
+
+    if (exists && !overwrite && !dryRun) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "a scene named '" + name + "' exists already");
+    xscene::scene::Scene scene = xscene::apply::take_snapshot({this->_context.desktop, this->_context.processes, this->_catalog, this->_options.home}, name);
+    // Only an approved scene gives its macros: the snapshot is approved, they would be without being read
+    if (exists && this->_trust.approved(name, this->_store.content(name))) {
+        xscene::scene::Scene previous = this->_store.load(name);
+        scene.description = std::move(previous.description);
+        scene.closeOthers = previous.closeOthers;
+        scene.keep = std::move(previous.keep);
+        scene.macros = std::move(previous.macros);
+    }
+    if (dryRun) return scene;
+    this->_store.save(name, scene);
+    this->_trust.approve(name, this->_store.content(name));
+    return scene;
+}
+
 void xscene::manage::Manager::addChecks(x::app::Doctor& doctor) const
 {
     doctor.add("windows", [this](void) {
         if (this->_context.desktop.available()) return x::app::CheckResult{x::app::Health::Ok, this->_context.desktop.name(), ""};
-        return x::app::CheckResult{x::app::Health::Warning, this->_context.desktop.error(), "scenes still load, windows are not placed nor moved"};
+        const char* hint = this->_options.compositor == x::desktop::Compositor::Gnome
+            ? "gnome-extensions enable xscene@tsukini22.github.io (log out and in after the install)"
+            : "scenes still load, windows are not placed nor moved";
+        return x::app::CheckResult{x::app::Health::Warning, this->_context.desktop.error(), hint};
     });
     doctor.add("terminal", [this](void) {
         const std::vector<std::string> preferred = preferred_terminals(this->settings(), this->_context.environment);

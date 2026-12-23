@@ -24,6 +24,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                    // _nodiscard
     #include "xscene/core/settings/Settings.hpp"  // xscene::settings::Settings
+    #include "xscene/core/system/IProcesses.hpp"  // xscene::system::IProcesses
     #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
     #include "xscene/core/scene/SceneStore.hpp"   // xscene::scene::SceneStore
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
@@ -54,6 +55,7 @@ struct ManagerOptions {
 struct ManagerContext {
     xscene::system::ILauncher& launcher;
     xscene::system::IDesktop& desktop;
+    const xscene::system::IProcesses& processes;
     x::app::Environment environment;
     xscene::apply::Sleep sleep;
 };
@@ -94,6 +96,11 @@ class Manager {
         void remove(const std::string& name) const; // the scene and its approval: ask before
         /* loading: throws InvalidArgument when the scene is not approved (never needed with dryRun) */
         _nodiscard xscene::apply::LoadReport load(const std::string& name, const bool dryRun, xscene::apply::Progress progress = {});
+        /*
+         * The current desktop as a scene, approved since it is made here. An approved scene of the same name keeps
+         * its description, keep list and macros. Throws when it exists, without overwrite nor dryRun
+        */
+        _nodiscard xscene::scene::Scene snapshot(const std::string& name, const bool overwrite, const bool dryRun);
         /* checks of --doctor */
         void addChecks(x::app::Doctor& doctor) const;
 
