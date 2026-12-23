@@ -27,6 +27,7 @@ File Description:
 #include <x/app/settings/Document.hpp>
 #include <x/app/text.hpp>
 #include <string_view>
+#include <algorithm>
 #include <iostream>
 #include <optional>
 #include <string>
@@ -396,6 +397,29 @@ int xscene::ui::cli::Cli::login_(const xscene::ui::cli::Request& request)
     for (const xscene::apply::Target& target: left)
         this->_streams.errors << "left open: " << xscene::apply::describe_target(target) << '\n';
     return left.empty() ? OK : KO;
+}
+
+int xscene::ui::cli::Cli::keep(const std::string& scene, const xscene::scene::Macro& macro)
+{
+    if (macro.keys.empty()) {
+        this->_streams.errors << "nothing was recorded\n";
+        return KO;
+    }
+
+    const std::vector<xscene::scene::Macro> macros = this->_manager.scene(scene).macros;
+    const bool replaces = std::ranges::any_of(macros, [&macro](const xscene::scene::Macro& other) {return other.name == macro.name;});
+    this->_streams.out << "Recorded, played " << (macro.after.empty() ? std::string("after everything") : "after " + macro.after) << ":\n";
+    for (const std::string& step: macro.keys)
+        this->_streams.out << "  " << step << '\n';
+    if (!this->confirm_((replaces ? "Replace the macro '" : "Save it as the macro '") + macro.name + (replaces ? "' of '" : "' of the scene '") + scene + "'?")) {
+        this->_streams.errors << "not saved\n";
+        return KO;
+    }
+    this->_manager.saveMacro(scene, macro);
+    this->_streams.out << "saved: " << this->_manager.file(scene).string() << '\n';
+    for (const std::string& step: macro.keys)
+        if (step.starts_with("secret:")) this->_streams.out << "store its secret: secret-tool store --label=xscene xscene " << step.substr(7) << '\n';
+    return OK;
 }
 
 int xscene::ui::cli::Cli::run(const xscene::ui::cli::Request& request)

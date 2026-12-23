@@ -58,6 +58,9 @@ _nodiscard xscene::macro::Step parse_step(std::string_view step);
 // KeyboardEvent.code of a key named in a combination, "" = a character, placed by the keyboard layout
 _nodiscard std::string key_code(std::string_view name);
 
+// The name a combination uses for this KeyboardEvent.code, "" = a character
+_nodiscard std::string key_name(std::string_view code);
+
 } // namespace end
 
 #endif /* XSCENE_STEP_H */

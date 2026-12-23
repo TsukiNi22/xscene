@@ -47,6 +47,8 @@ class Xscene {
         void login_(const xscene::manage::Manager& manager); // login rules on or off
         void countdown_(xscene::manage::Manager& manager); // --gui login
         void interface_(xscene::manage::Manager& manager); // no command given
+        void record_(xscene::manage::Manager& manager); // what is typed in this terminal, as a macro
+        void record_window_(xscene::manage::Manager& manager); // --global: what is typed in any window
         void dispatch_(xscene::manage::Manager& manager, const std::filesystem::path& runtime);
     public:
         // ---------- Pre-Function -------- //

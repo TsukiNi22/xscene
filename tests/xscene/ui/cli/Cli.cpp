@@ -308,3 +308,25 @@ TEST(Cli, TheLoginRulesCloseWithoutForcing)
     EXPECT_EQ(bench.desktop.closed.size(), 1U);
     EXPECT_TRUE(bench.processes.killed.empty());
 }
+
+TEST(Cli, ARecordingIsSavedOnlyOnceAgreed)
+{
+    CliBench bench;
+    const xscene::scene::Macro macro{"open", "app:editor", {"text:ssh host", "enter", "secret:work.open.password1", "enter"}};
+    const auto keep = [&bench, &macro](const std::string& answer) { // xstyle: ignore CPP-AUTO (a lambda)
+        bench.in.clear();
+        bench.in.str(answer);
+        bench.out.str("");
+        bench.errors.str("");
+        xscene::ui::cli::Cli cli(bench.manager, {bench.in, bench.out, bench.errors, true});
+        return cli.keep("work", macro);
+    };
+
+    bench.approved("work");
+    EXPECT_NE(keep("n\n"), 0);
+    EXPECT_TRUE(bench.manager.scene("work").macros.empty());
+    EXPECT_EQ(keep("y\n"), 0);
+    EXPECT_TRUE(holds(bench.out, "text:ssh host"));
+    EXPECT_TRUE(holds(bench.out, "secret-tool store --label=xscene xscene work.open.password1"));
+    EXPECT_EQ(bench.manager.scene("work").macros.size(), 1U);
+}

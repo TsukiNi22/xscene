@@ -42,6 +42,7 @@ struct Settings {
     int snapshotInterval = 5; // minutes
     std::vector<std::string> loginClose; // apps closed when the session opens
     int loginDelay = 15; // seconds during which it can be cancelled
+    std::string stopKey = "ctrl+alt+end"; // ends a recording made in any window
     bool operator==(const Settings&) const = default;
 };
 

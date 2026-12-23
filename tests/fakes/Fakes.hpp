@@ -24,6 +24,7 @@ File Description:
     #include "xscene/core/system/IProcesses.hpp"  // xscene::system::IProcesses
     #include "xscene/core/system/IKeyboard.hpp"   // xscene::system::IKeyboard
     #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
+    #include "xscene/core/system/ICapture.hpp"    // xscene::system::ICapture, Captured
     #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
     #include <functional>                         // std::function
     #include <filesystem>                         // std::filesystem::path
@@ -31,6 +32,7 @@ File Description:
     #include <optional>                           // std::optional
     #include <string>                             // std::string
     #include <vector>                             // std::vector
+    #include <deque>                              // std::deque
     #include <set>                                // std::set
 
 namespace xscene::testing { // namespace start
@@ -162,6 +164,25 @@ class FakeKeyboard final: public xscene::system::IKeyboard {
             this->typed.emplace_back(text);
             if (this->onSend) this->onSend();
             return this->usable;
+        }
+};
+
+// Keys given by the test, one at a time
+class FakeCapture final: public xscene::system::ICapture {
+    public:
+        std::deque<xscene::system::Captured> keys;
+        bool usable = true;
+
+        // ------------ Function ---------- //
+        bool available(void) override          {return this->usable;};
+        std::string error(void) const override {return this->usable ? "" : "no capture";};
+
+        std::optional<xscene::system::Captured> next(const std::chrono::milliseconds) override
+        {
+            if (this->keys.empty()) return std::nullopt;
+            const xscene::system::Captured key = this->keys.front();
+            this->keys.pop_front();
+            return key;
         }
 };
 

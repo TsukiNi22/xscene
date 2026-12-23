@@ -3,19 +3,14 @@ set(TARGET xscene)
 if(NOT CMAKE_TOOLCHAIN_FILE AND NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++)
 endif()
-project(${TARGET} VERSION 1.0.0 LANGUAGES CXX)
+project(${TARGET} VERSION 1.1.0 LANGUAGES CXX)
 
 # =========================
 # Options
 # =========================
 option(XSCENE_STABLE_RELEASE "Channel as stable release" OFF)
 option(BUILD_TESTS "Build unit tests" OFF)
-if(WIN32)
-    set(XSCENE_GUI_DEFAULT OFF)
-else()
-    set(XSCENE_GUI_DEFAULT ON)
-endif()
-option(XSCENE_GUI "Build the window and the tray icon (Qt 6.5)" ${XSCENE_GUI_DEFAULT})
+option(XSCENE_GUI "Build the window and the tray icon (Qt 6.5)" ON)
 
 # =========================
 # Compilateur & Standard
@@ -100,9 +95,12 @@ set(SRC_SHARED
     ## Core (sub-part: macro)
     src/xscene/core/macro/Step.cpp
     src/xscene/core/macro/Player.cpp
+    src/xscene/core/macro/Recorder.cpp
+    src/xscene/core/macro/GlobalRecording.cpp
 
     ## Core (sub-part: startup)
     src/xscene/core/startup/XdgStartup.cpp
+    src/xscene/core/startup/WindowsStartup.cpp
 
     ## Core (sub-part: settings)
     src/xscene/core/settings/Settings.cpp
@@ -115,6 +113,7 @@ set(SRC_SHARED
     src/xscene/platform/DesktopAdapter.cpp
     src/xscene/platform/SystemLauncher.cpp
     src/xscene/platform/KeyboardAdapter.cpp
+    src/xscene/platform/CaptureAdapter.cpp
 
     ## Ui (sub-part: cli)
     src/xscene/ui/cli/request.cpp
@@ -122,6 +121,7 @@ set(SRC_SHARED
 
     ## Ui (sub-part: tty)
     src/xscene/ui/tty/Tty.cpp
+    src/xscene/ui/tty/record.cpp
 )
 
 # Ui (sub-part: gui)
@@ -132,6 +132,7 @@ if(XSCENE_GUI)
         src/xscene/ui/gui/MainWindow.cpp
         src/xscene/ui/gui/ClosingDialog.cpp
         src/xscene/ui/gui/LoginDialog.cpp
+        src/xscene/ui/gui/RecordDialog.cpp
         src/xscene/ui/gui/run.cpp
     )
 endif()

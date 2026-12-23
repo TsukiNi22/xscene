@@ -76,6 +76,19 @@ TEST(Request, TheCommandsOfTheStart)
     EXPECT_THROW((void)parse({"login", "on", "off"}), utils::exception::IException);
 }
 
+TEST(Request, TheFlagsOfARecording)
+{
+    const xscene::ui::cli::Request record = parse({"record", "--after", "app:firefox", "work", "--name", "open"});
+
+    EXPECT_EQ(record.command, "record");
+    EXPECT_EQ(record.targets, std::vector<std::string>{"work"});
+    EXPECT_EQ(record.after, "app:firefox");
+    EXPECT_EQ(record.name, "open");
+    EXPECT_FALSE(record.global);
+    EXPECT_TRUE(parse({"record", "work", "--global"}).global);
+    EXPECT_THROW((void)parse({"record"}), utils::exception::IException);
+}
+
 TEST(Request, WhatIsNotACommandIsRefused)
 {
     EXPECT_THROW((void)parse({"fly"}), utils::exception::IException);
@@ -88,5 +101,5 @@ TEST(Request, EveryCommandIsCompleted)
     const x::app::Completion completion = xscene::ui::cli::completion();
 
     EXPECT_EQ(completion.program, "xscene");
-    EXPECT_EQ(completion.commands.size(), 15U);
+    EXPECT_EQ(completion.commands.size(), 16U);
 }

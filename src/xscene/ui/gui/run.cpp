@@ -21,7 +21,9 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xscene/core/macro/GlobalRecording.hpp"
 #include "xscene/ui/gui/ClosingDialog.hpp"
+#include "xscene/ui/gui/RecordDialog.hpp"
 #include "xscene/ui/gui/LoginDialog.hpp"
 #include "xscene/ui/gui/MainWindow.hpp"
 #include "xscene/ui/gui/texts.hpp"
@@ -86,5 +88,22 @@ _nodiscard int xscene::ui::gui::run_login(xscene::manage::Manager& manager)
     if (targets.empty()) return OK;
     xscene::ui::gui::ClosingDialog closing(manager.closer(), targets, texts, nullptr);
     (void)closing.exec(); // forced only by a click in it
+    return OK;
+}
+
+_nodiscard int xscene::ui::gui::run_record(xscene::manage::Manager& manager, xscene::system::ICapture& capture, xscene::system::IDesktop& desktop,
+    const std::string& scene, const std::string& macro, const std::string& after)
+{
+    QApplication application(count, arguments);
+    setup_application(application, manager);
+
+    const x::design::Texts texts = xscene::ui::gui::gui_texts(x::design::resolve_language("auto"));
+    const std::string stop = manager.settings().stopKey;
+    xscene::macro::Recorder recorder(scene + "." + macro);
+    xscene::macro::GlobalRecording recording(capture, desktop, recorder, stop);
+    xscene::ui::gui::RecordDialog dialog(recording, recorder, texts, stop, nullptr);
+    if (dialog.exec() != QDialog::Accepted) return KO;
+    manager.saveMacro(scene, {macro, after, dialog.steps()});
+    std::cout << "saved: " << manager.file(scene).string() << std::endl;
     return OK;
 }

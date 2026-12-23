@@ -22,9 +22,11 @@ File Description:
     //----------------------------------------------------------------//
     /* INCLUDE */
     #define _Attribute
-    #include <utils/utils.hpp>                // _nodiscard
-    #include "xscene/core/manage/Manager.hpp" // xscene::manage::Manager
-    #include <filesystem>                     // std::filesystem::path
+    #include <utils/utils.hpp>                 // _nodiscard
+    #include "xscene/core/system/ICapture.hpp" // xscene::system::ICapture
+    #include "xscene/core/manage/Manager.hpp"  // xscene::manage::Manager
+    #include <filesystem>                      // std::filesystem::path
+    #include <string>                          // std::string
 
 namespace xscene::ui::gui { // namespace start
 
@@ -35,6 +37,10 @@ _nodiscard int run_window(xscene::manage::Manager& manager, const std::filesyste
 
 // The countdown, then the closing popup of the login rules. Nothing shown without a rule
 _nodiscard int run_login(xscene::manage::Manager& manager);
+
+// The recording of the keys of any window, saved as the macro once agreed. Return: KO when nothing is saved
+_nodiscard int run_record(xscene::manage::Manager& manager, xscene::system::ICapture& capture, xscene::system::IDesktop& desktop,
+    const std::string& scene, const std::string& macro, const std::string& after);
 
 } // namespace end
 

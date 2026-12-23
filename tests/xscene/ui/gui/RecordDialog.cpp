@@ -1,0 +1,76 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file RecordDialog.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xscene/ui/gui/RecordDialog.hpp"
+#include "xscene/ui/gui/texts.hpp"
+#include "fakes/Fakes.hpp"
+#include <gtest/gtest.h>
+#include <QApplication>
+#include <QPushButton>
+#include <string>
+#include <vector>
+
+// The application of the window tests, started by the first one
+static void start_application(void)
+{
+    static int count = 1;
+    static char name[] = "unit_tests";
+    static char* arguments[] = {name, nullptr};
+
+    if (QApplication::instance() != nullptr) return;
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    static QApplication application(count, arguments);
+}
+
+static QPushButton* button(const QDialog& dialog, const std::string& text)
+{
+    for (QPushButton* one: dialog.findChildren<QPushButton*>())
+        if (one->text() == QString::fromStdString(text)) return one;
+    return nullptr;
+}
+
+TEST(RecordDialog, APasswordIsLeftOutAndTheStepsAreReviewed)
+{
+    start_application();
+    xscene::testing::FakeCapture capture;
+    xscene::testing::FakeDesktop desktop;
+    xscene::macro::Recorder recorder("work.open");
+    xscene::macro::GlobalRecording recording(capture, desktop, recorder, "ctrl+alt+end");
+    const x::design::Texts texts = xscene::ui::gui::gui_texts(x::design::Language::En);
+    xscene::ui::gui::RecordDialog dialog(recording, recorder, texts, "ctrl+alt+end", nullptr);
+    QPushButton* password = button(dialog, texts.get("gui.record.password"));
+    QPushButton* stop = button(dialog, texts.get("gui.record.stop"));
+    QPushButton* save = button(dialog, texts.get("gui.record.save"));
+
+    ASSERT_NE(password, nullptr);
+    ASSERT_NE(stop, nullptr);
+    ASSERT_NE(save, nullptr);
+    EXPECT_FALSE(save->autoDefault());
+    EXPECT_TRUE(save->isHidden());
+    password->click();
+    capture.keys = {{"KeyS", "s"}, {"Enter", ""}};
+    stop->click();
+    EXPECT_FALSE(save->isHidden());
+    EXPECT_EQ(dialog.steps(), (std::vector<std::string>{"secret:work.open.password1", "enter"}));
+    save->click();
+    EXPECT_EQ(dialog.result(), QDialog::Accepted);
+}

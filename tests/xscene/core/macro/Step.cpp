@@ -58,3 +58,12 @@ TEST(Step, WhatCannotBeReadIsRefused)
     for (const char* step: {"", "text:", "wait:abc", "wait:0s", "wait:601s", "wait:2m", "secret:-x", "secret:a b", "ctrl+nothing", "ctrl+", "typing"})
         EXPECT_THROW((void)xscene::macro::parse_step(step), utils::exception::IException) << step;
 }
+
+TEST(Step, TheNameOfACodeIsTheOneWritten)
+{
+    EXPECT_EQ(xscene::macro::key_name("Enter"), "enter");
+    EXPECT_EQ(xscene::macro::key_name("Escape"), "escape");
+    EXPECT_EQ(xscene::macro::key_name("F12"), "f12");
+    EXPECT_EQ(xscene::macro::key_name("F25"), "");
+    EXPECT_EQ(xscene::macro::key_name("KeyA"), "");
+}

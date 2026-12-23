@@ -252,3 +252,34 @@ TEST(Manager, TheLoginCountdownCanBeCancelled)
     EXPECT_EQ(ticks, xscene::settings::Settings{}.loginDelay);
     EXPECT_FALSE(bench.manager.waitLogin([&bench](const int) {bench.manager.cancelLogin();}));
 }
+
+TEST(Manager, ARecordedMacroHasAPlaceAndAName)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work", "[[terminal]]\n\n[[app]]\nid = \"editor\"\n");
+    EXPECT_EQ(bench.manager.macroAfter("work", "", false), "terminal:1");
+    EXPECT_EQ(bench.manager.macroAfter("work", "", true), "");
+    EXPECT_EQ(bench.manager.macroAfter("work", "app:editor", false), "app:editor");
+    EXPECT_THROW((void)bench.manager.macroAfter("work", "terminal:2", false), utils::exception::IException);
+    EXPECT_THROW((void)bench.manager.macroAfter("work", "app:nothing", false), utils::exception::IException);
+    EXPECT_EQ(bench.manager.macroName("work", ""), "recorded-1");
+    EXPECT_EQ(bench.manager.macroName("work", "open"), "open");
+}
+
+TEST(Manager, ASavedMacroKeepsTheApprovalOfTheScene)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.approved("work");
+    bench.manager.saveMacro("work", {"open", "app:editor", {"text:a", "enter"}});
+    bench.manager.saveMacro("work", {"open", "app:editor", {"enter"}});
+    ASSERT_EQ(bench.manager.scene("work").macros.size(), 1U);
+    EXPECT_EQ(bench.manager.scene("work").macros[0].keys, std::vector<std::string>{"enter"});
+    EXPECT_TRUE(bench.manager.review("work").approved);
+    EXPECT_THROW(bench.manager.saveMacro("work", {"empty", "", {}}), utils::exception::IException);
+
+    bench.write("work", "[[app]]\nid = \"other\"\n");
+    bench.manager.saveMacro("work", {"open", "", {"enter"}});
+    EXPECT_FALSE(bench.manager.review("work").approved);
+}

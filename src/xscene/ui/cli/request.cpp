@@ -36,11 +36,12 @@ struct CommandSpec {
     std::size_t most;
 };
 
-static constexpr std::array<CommandSpec, 15> COMMANDS = {{
+static constexpr std::array<CommandSpec, 16> COMMANDS = {{
     {"list", "", 0, 0}, {"show", "<scene>", 1, 1}, {"new", "<scene>", 1, 1}, {"edit", "<scene>", 1, 1}, {"load", "<scene>", 1, 1},
     {"remove", "<scene>", 1, 1}, {"import", "<file>", 1, 1}, {"trust", "<scene>", 1, 1}, {"snapshot", "<scene>", 1, 1},
     {"close", "<scene>", 1, 1}, {"restore", "", 0, 0}, {"watch", "", 0, 0}, {"auto", "<on|off>", 1, 1},
     {"startup", "[list|disable <name>|enable <name>|restore]", 0, 2}, {"login", "[on|off|cancel]", 0, 1},
+    {"record", "<scene>", 1, 1},
 }};
 
 static constexpr const char* DESCRIPTION =
@@ -65,11 +66,13 @@ static constexpr const char* DESCRIPTION =
     "  xscene startup disable <n>  stop one from starting (enable <n> puts it back, restore: all)\n"
     "  xscene login                close the applications of login.close, after login.delay seconds\n"
     "  xscene login <on|off>       do it at each start of the session, or no more\n"
-    "  xscene login cancel         stop the countdown of a login";
+    "  xscene login cancel         stop the countdown of a login\n"
+    "  xscene record <scene>       type in a terminal, save it as a macro (--name, --after), Ctrl+] stops\n"
+    "  xscene record <s> --global  the same in any window (X11 and Windows), record.stop_key stops";
 
 _nodiscard static bool takes_value(const std::string& argument)
 {
-    return argument == "--name" || argument == "--completion";
+    return argument == "--name" || argument == "--after" || argument == "--completion";
 }
 
 void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
@@ -79,7 +82,9 @@ void xscene::ui::cli::setup_parser(utils::arguments::ArgParser& parser)
     parser.setDefaultUsage();
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
     parser.setFlag("dry-run", {"", "", "dry-run", ""}, {}, "load, close, restore, snapshot, login: say what would be done, nothing is started, closed or saved");
-    parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name)");
+    parser.setFlag("name", {"", "", "name", ""}, {{"scene", true, utils::arguments::defaultTrueParsingHook}}, "import: name of the new scene (default: the file name); record: of the macro");
+    parser.setFlag("after", {"", "", "after", ""}, {{"item", true, utils::arguments::defaultTrueParsingHook}}, "record: play the macro after terminal:<n> or app:<id> (default: the first terminal)");
+    parser.setFlag("global", {"", "", "global", ""}, {}, "record: the keys of any window, shown in a small window (not on Wayland)");
     parser.setFlag("background", {"", "", "background", ""}, {}, "--gui: start in the tray, without the window");
     parser.setFlag("yes", {"y", "", "yes", ""}, {}, "remove, snapshot, close, restore: do not ask (nothing is ever forced)");
 }
@@ -111,7 +116,9 @@ _nodiscard xscene::ui::cli::Request xscene::ui::cli::parse_request(const utils::
         if (id == "dry-run") request.dryRun = true;
         else if (id == "yes") request.yes = true;
         else if (id == "background") request.background = true;
+        else if (id == "global") request.global = true;
         else if (id == "name" && !options.empty()) request.name = options.front();
+        else if (id == "after" && !options.empty()) request.after = options.front();
     }
 
     if (request.command.empty()) return request;

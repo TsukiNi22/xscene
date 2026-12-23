@@ -37,7 +37,9 @@ struct Request {
     x::app::Common common; // flags every application of xsuite has
     std::string command; // "" = the interface
     std::vector<std::string> targets;
-    std::string name; // --name of import
+    std::string name; // --name of import and record
+    std::string after; // --after of record: terminal:<n> or app:<id>
+    bool global = false; // --global of record
     bool dryRun = false;
     bool yes = false; // --yes: not asked, never a forced close
     bool background = false; // --background of --gui: only the tray

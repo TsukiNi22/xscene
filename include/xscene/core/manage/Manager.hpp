@@ -107,6 +107,13 @@ class Manager {
         // Run the editor of the user; the approval of an approved scene follows the edit
         void edit(const std::string& name);
         void remove(const std::string& name) const; // the scene and its approval: ask before
+        /* recording */
+        // What a recorded macro comes after: the asked item, else the first terminal (global: after nothing). Throws
+        _nodiscard std::string macroAfter(const std::string& name, const std::string& after, const bool global) const;
+        // The name asked for, or the first free "recorded-<n>"
+        _nodiscard std::string macroName(const std::string& name, const std::string& wanted) const;
+        // Add the macro, or replace the one of the same name; an approved scene stays approved: show its steps before
+        void saveMacro(const std::string& name, const xscene::scene::Macro& macro);
         /* loading: throws InvalidArgument when the scene is not approved (never needed with dryRun) */
         _nodiscard xscene::apply::LoadReport load(const std::string& name, const bool dryRun, xscene::apply::Progress progress = {});
         /* closing: the caller asks the user before closer().close(), and again before force() */

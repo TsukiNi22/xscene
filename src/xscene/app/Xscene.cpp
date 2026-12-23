@@ -22,12 +22,17 @@ File Description:
 #define _Arguments
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xscene/core/startup/WindowsStartup.hpp"
 #include "xscene/platform/SystemProcesses.hpp"
 #include "xscene/platform/KeyboardAdapter.hpp"
 #include "xscene/platform/SystemLauncher.hpp"
 #include "xscene/platform/DesktopAdapter.hpp"
+#include "xscene/platform/CaptureAdapter.hpp"
 #include "xscene/core/startup/XdgStartup.hpp"
+#include "xscene/core/macro/Recorder.hpp"
+#include "xscene/core/scene/folders.hpp"
 #include "xscene/core/system/errors.hpp"
+#include "xscene/ui/tty/record.hpp"
 #include "xscene/app/Xscene.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include "xscene/ui/tty/Tty.hpp"
@@ -49,6 +54,7 @@ File Description:
 #include <algorithm>
 #include <iostream>
 #include <optional>
+#include <cstdlib>
 #include <thread>
 #include <memory>
 #include <string>
@@ -81,7 +87,11 @@ void xscene::Xscene::run(void)
     xscene::platform::DesktopAdapter desktop;
     xscene::platform::KeyboardAdapter keyboard;
     xscene::platform::SystemProcesses processes;
-    xscene::startup::XdgStartup startup(xscene::startup::xdg_folders(x::app::process_environment(), x::app::home_folder(), paths.state()));
+    #ifdef _WIN32
+        xscene::startup::WindowsStartup startup(launcher, xscene::startup::windows_folders(x::app::process_environment(), paths.state()));
+    #else
+        xscene::startup::XdgStartup startup(xscene::startup::xdg_folders(x::app::process_environment(), x::app::home_folder(), paths.state()));
+    #endif
     xscene::manage::Manager manager(
         {launcher, desktop, keyboard, processes, startup, x::app::process_environment(), [](const std::chrono::milliseconds time) {std::this_thread::sleep_for(time);}},
         {paths.config(), paths.state(), x::app::home_folder(), x::term::default_shell(), session.compositor, session.display == x::desktop::DisplayServer::Windows}
@@ -94,6 +104,7 @@ void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::file
     if (this->_request.common.doctor) return this->doctor_(manager);
     if (this->_request.command.empty() && this->_request.common.interface == x::app::Interface::Gui) return this->window_(manager, runtime / "gui.lock");
     if (this->_request.command.empty()) return this->interface_(manager);
+    if (this->_request.command == "record") return this->record_(manager);
     if (this->_request.command == "watch") return this->watch_(manager, runtime / "watch.lock");
     if (this->_request.command == "auto") return this->auto_(manager);
     if (this->_request.command == "login" && !this->_request.targets.empty() && this->_request.targets.front() != "cancel") return this->login_(manager);
@@ -101,6 +112,46 @@ void xscene::Xscene::dispatch_(xscene::manage::Manager& manager, const std::file
 
     xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, x::term::is_terminal()});
     this->_exit = cli.run(this->_request);
+}
+
+void xscene::Xscene::record_(xscene::manage::Manager& manager)
+{
+    const std::string& target = this->_request.targets.front();
+
+    if (this->_request.global) return this->record_window_(manager);
+    if (!x::term::is_terminal()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "record needs a terminal");
+    if (std::getenv("XSCENE_RECORDING") != nullptr) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "this terminal is being recorded already (Ctrl+] stops it)");
+
+    // Everything wrong is said before anything is typed
+    const std::string after = manager.macroAfter(target, this->_request.after, false);
+    const std::string name = manager.macroName(target, this->_request.name);
+    const xscene::scene::Scene scene = manager.scene(target);
+    x::term::PtyOptions shell;
+    shell.folder = manager.options().home;
+    for (std::size_t i = 0; i < scene.terminals.size(); ++i)
+        if (after == "terminal:" + std::to_string(i + 1)) shell.folder = xscene::scene::resolve_folder(scene.terminals[i].main.pane.cwd, manager.options().home);
+
+    xscene::macro::Recorder recorder(target + "." + name);
+    const std::unique_ptr<x::term::ITerminal> terminal = x::term::make_terminal();
+    x::term::Pty pty;
+    xscene::ui::tty::record_terminal(*terminal, pty, recorder, shell);
+
+    xscene::ui::cli::Cli cli(manager, {std::cin, std::cout, std::cerr, true});
+    this->_exit = cli.keep(target, {name, after, recorder.finish()});
+}
+
+void xscene::Xscene::record_window_(_unused xscene::manage::Manager& manager)
+{
+    #ifdef XSCENE_GUI
+        const std::string& target = this->_request.targets.front();
+        const std::string after = manager.macroAfter(target, this->_request.after, true);
+        const std::string name = manager.macroName(target, this->_request.name);
+        xscene::platform::CaptureAdapter capture;
+        xscene::platform::DesktopAdapter desktop;
+        this->_exit = xscene::ui::gui::run_record(manager, capture, desktop, target, name, after);
+    #else
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "record --global needs the window: this xscene was built without it (XSCENE_GUI)");
+    #endif
 }
 
 void xscene::Xscene::watch_(xscene::manage::Manager& manager, const std::filesystem::path& lock)

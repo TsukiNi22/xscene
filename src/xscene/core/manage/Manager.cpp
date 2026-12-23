@@ -35,6 +35,7 @@ File Description:
 #include <x/app/paths/files.hpp>
 #include <system_error>
 #include <filesystem>
+#include <algorithm>
 #include <charconv>
 #include <optional>
 #include <cstdint>
@@ -143,6 +144,45 @@ void xscene::manage::Manager::remove(const std::string& name) const
     if (!this->_store.remove(name)) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no such scene: " + name);
     this->_trust.forget(name);
     this->_records.remove(name);
+}
+
+_nodiscard std::string xscene::manage::Manager::macroAfter(const std::string& name, const std::string& after, const bool global) const
+{
+    const xscene::scene::Scene scene = this->_store.load(name);
+
+    if (after.empty()) {
+        if (global) return "";
+        if (!scene.terminals.empty()) return "terminal:1";
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "the scene '" + name + "' has no terminal: name the application with --after app:<id>");
+    }
+    for (std::size_t i = 1; i <= scene.terminals.size(); ++i)
+        if (after == "terminal:" + std::to_string(i)) return after;
+    if (std::ranges::any_of(scene.apps, [&after](const xscene::scene::App& app) {return after == "app:" + app.id;})) return after;
+    throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "nothing is called '" + after + "' in the scene '" + name + "' (terminal:<n> or app:<id>)");
+}
+
+_nodiscard std::string xscene::manage::Manager::macroName(const std::string& name, const std::string& wanted) const
+{
+    if (!wanted.empty()) return wanted;
+
+    const xscene::scene::Scene scene = this->_store.load(name);
+    for (std::size_t i = 1;; ++i) {
+        const std::string free = "recorded-" + std::to_string(i);
+        if (std::ranges::none_of(scene.macros, [&free](const xscene::scene::Macro& macro) {return macro.name == free;})) return free;
+    }
+}
+
+void xscene::manage::Manager::saveMacro(const std::string& name, const xscene::scene::Macro& macro)
+{
+    const bool approved = this->_trust.approved(name, this->_store.content(name));
+    xscene::scene::Scene scene = this->_store.load(name);
+    const auto known = std::ranges::find_if(scene.macros, [&macro](const xscene::scene::Macro& other) {return !macro.name.empty() && other.name == macro.name;});
+
+    if (macro.keys.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "a macro needs keys");
+    if (known != scene.macros.end()) *known = macro;
+    else scene.macros.push_back(macro);
+    this->_store.save(name, scene);
+    if (approved) this->_trust.approve(name, this->_store.content(name));
 }
 
 _nodiscard xscene::apply::LoadReport xscene::manage::Manager::run_(const xscene::scene::Scene& scene, const bool dryRun, xscene::apply::Progress progress)

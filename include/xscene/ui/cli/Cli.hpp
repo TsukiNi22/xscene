@@ -77,6 +77,9 @@ class Cli {
         // Return: the exit code. The command of the request is one of parse_request, not empty
         int run(const xscene::ui::cli::Request& request);
 
+        // The steps of a recording, shown and saved in the scene once agreed. Return: the exit code
+        int keep(const std::string& scene, const xscene::scene::Macro& macro);
+
         // ---------- Constructor --------- //
         Cli(xscene::manage::Manager& manager, const xscene::ui::cli::Streams streams): _manager{manager}, _streams{streams} { /* Nothing */ };
 };

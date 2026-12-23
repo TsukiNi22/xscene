@@ -40,7 +40,8 @@ static const x::app::Schema<xscene::settings::Settings>& schema(void)
              .field("snapshot.auto", &xscene::settings::Settings::autoSnapshot)
              .field("snapshot.interval", &xscene::settings::Settings::snapshotInterval, x::app::clamp<int>(1, 1440))
              .field("login.close", &xscene::settings::Settings::loginClose)
-             .field("login.delay", &xscene::settings::Settings::loginDelay, x::app::clamp<int>(5, 600));
+             .field("login.delay", &xscene::settings::Settings::loginDelay, x::app::clamp<int>(5, 600))
+             .field("record.stop_key", &xscene::settings::Settings::stopKey);
         return built;
     }();
     return fields;

@@ -59,9 +59,12 @@ set(SRC
     ## Core (sub-part: macro)
     xscene/core/macro/Step.cpp
     xscene/core/macro/Player.cpp
+    xscene/core/macro/Recorder.cpp
+    xscene/core/macro/GlobalRecording.cpp
 
     ## Core (sub-part: startup)
     xscene/core/startup/XdgStartup.cpp
+    xscene/core/startup/WindowsStartup.cpp
 
     ## Core (sub-part: settings)
     xscene/core/settings/Settings.cpp
@@ -79,6 +82,7 @@ set(SRC
 
     ## Ui (sub-part: tty)
     xscene/ui/tty/Tty.cpp
+    xscene/ui/tty/record.cpp
 )
 
 # Ui (sub-part: gui)
@@ -88,6 +92,7 @@ if(XSCENE_GUI)
         xscene/ui/gui/MainWindow.cpp
         xscene/ui/gui/ClosingDialog.cpp
         xscene/ui/gui/LoginDialog.cpp
+        xscene/ui/gui/RecordDialog.cpp
     )
 endif()
 

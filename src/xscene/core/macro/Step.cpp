@@ -81,6 +81,19 @@ _nodiscard std::string xscene::macro::key_code(std::string_view name)
     return "F" + std::to_string(function);
 }
 
+_nodiscard std::string xscene::macro::key_name(std::string_view code)
+{
+    // The first name of a code is the one written
+    const auto known = std::ranges::find_if(KEYS, [code](const KeyName& key) {return key.code == code;});
+    int function = 0;
+
+    if (known != KEYS.end()) return std::string(known->name);
+    if (code.size() < 2 || code.front() != 'F') return "";
+    const auto [end, error] = std::from_chars(code.data() + 1, code.data() + code.size(), function);
+    if (error != std::errc{} || end != code.data() + code.size() || function < 1 || function > 24) return "";
+    return "f" + std::to_string(function);
+}
+
 _nodiscard xscene::macro::Step xscene::macro::parse_step(std::string_view step)
 {
     xscene::macro::Step parsed;
