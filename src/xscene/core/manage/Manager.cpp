@@ -1,0 +1,188 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Manager.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Exception
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xscene/core/scene/SceneParser.hpp"
+#include "xscene/core/terminal/drivers.hpp"
+#include "xscene/core/terminal/Opener.hpp"
+#include "xscene/core/scene/describe.hpp"
+#include "xscene/core/manage/Manager.hpp"
+#include "xscene/core/manage/editor.hpp"
+#include <x/app/service/Service.hpp>
+#include <x/app/paths/files.hpp>
+#include <system_error>
+#include <filesystem>
+#include <optional>
+#include <utility>
+#include <chrono>
+#include <string>
+#include <vector>
+
+static constexpr std::size_t SCENE_LIMIT = 1024 * 1024; // bytes of a scene file
+
+static constexpr const char* TEMPLATE =
+    "# Scene of xscene, opened by \"xscene load\"\n"
+    "description = \"\"\n"
+    "\n"
+    "[[terminal]]\n"
+    "cwd = \"~\"\n"
+    "# run = [\"echo ready\"]\n"
+    "\n"
+    "# [[app]]\n"
+    "# id = \"org.mozilla.firefox\"\n"
+    "# urls = [\"https://example.org\"]\n"
+    "# workspace = 2\n";
+
+_nodiscard static std::vector<std::string> preferred_terminals(const xscene::settings::Settings& settings, const x::app::Environment& environment)
+{
+    std::vector<std::string> preferred;
+
+    if (!settings.terminal.empty()) preferred.push_back(settings.terminal);
+    const std::optional<std::string> terminal = environment("TERMINAL");
+    if (terminal.has_value() && !terminal->empty()) preferred.push_back(std::filesystem::path(*terminal).filename().string());
+    return preferred;
+}
+
+_nodiscard xscene::scene::Scene xscene::manage::Manager::parse_(const std::string& name, const std::string& content) const
+{
+    const std::filesystem::path copy = this->_options.state / "review" / (name + ".toml");
+    std::error_code error;
+
+    x::app::check_name(name);
+    x::app::make_private_folder(copy.parent_path());
+    x::app::write_file(copy, content);
+    try {
+        xscene::scene::Scene scene = xscene::scene::load_file(copy);
+        std::filesystem::remove(copy, error);
+        scene.name = name;
+        return scene;
+    } catch (...) {
+        std::filesystem::remove(copy, error);
+        throw;
+    }
+}
+
+_nodiscard xscene::manage::Review xscene::manage::Manager::review_(const std::string& name, const std::string& content) const
+{
+    const std::optional<std::string> previous = this->_trust.previous(name);
+    xscene::manage::Review review{name, content, xscene::scene::describe_scene(this->parse_(name, content))};
+
+    review.approved = previous.has_value() && *previous == content;
+    review.changed = previous.has_value() && *previous != content;
+    return review;
+}
+
+_nodiscard xscene::manage::Review xscene::manage::Manager::reviewFile(const std::filesystem::path& file, const std::string& name) const
+{
+    const std::string wanted = name.empty() ? file.stem().string() : name;
+
+    if (this->_store.contains(wanted)) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "a scene named '" + wanted + "' exists already: remove it or give another --name");
+    const std::optional<std::string> content = x::app::read_file(file, SCENE_LIMIT);
+    if (!content.has_value()) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "cannot read the scene file: " + file.string());
+    xscene::manage::Review review = this->review_(wanted, *content);
+    review.approved = false; // never seen as this scene, whatever an old one of the same name left
+    review.changed = false;
+    return review;
+}
+
+void xscene::manage::Manager::add(const xscene::manage::Review& review) const
+{
+    if (this->_store.contains(review.name)) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "a scene named '" + review.name + "' exists already");
+    this->_store.write(review.name, review.content);
+    this->approve(review);
+}
+
+void xscene::manage::Manager::create(const std::string& name) const
+{
+    if (this->_store.contains(name)) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "a scene named '" + name + "' exists already");
+    this->_store.write(name, TEMPLATE);
+    this->_trust.approve(name, TEMPLATE);
+}
+
+void xscene::manage::Manager::edit(const std::string& name)
+{
+    const bool approved = this->_trust.approved(name, this->_store.content(name));
+    std::vector<std::string> command = this->editorCommand();
+
+    if (command.empty()) throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "no editor found, set $EDITOR or edit: " + this->_store.file(name).string());
+    command.push_back(this->_store.file(name).string());
+    if (this->_context.launcher.attach({command, "", {}}) != 0) throw utils::exception::ErrorException(utils::exception::InternalCode::Process, "the editor failed: " + command.front());
+
+    // An invalid file is reported here, and left for the next edit
+    (void)this->_store.load(name);
+    if (approved) this->_trust.approve(name, this->_store.content(name));
+}
+
+void xscene::manage::Manager::remove(const std::string& name) const
+{
+    if (!this->_store.remove(name)) throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no such scene: " + name);
+    this->_trust.forget(name);
+}
+
+_nodiscard xscene::apply::LoadReport xscene::manage::Manager::load(const std::string& name, const bool dryRun, xscene::apply::Progress progress)
+{
+    const std::string content = this->_store.content(name);
+    const xscene::settings::Settings settings = this->settings();
+    xscene::scene::Scene scene;
+
+    if (dryRun) {
+        scene = this->_store.load(name);
+    } else {
+        if (!this->_trust.approved(name, content)) throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "the scene '" + name + "' is not approved: xscene trust " + name);
+        // The approved copy is run, a change of the file in between is not
+        scene = xscene::scene::load_file(this->_trust.file(name));
+        scene.name = name;
+    }
+
+    xscene::terminal::Opener opener(this->_context.launcher, {preferred_terminals(settings, this->_context.environment), this->_options.shell, this->_options.home, this->_options.compositor, this->_options.windows});
+    xscene::apply::Loader loader({this->_context.launcher, this->_context.desktop, this->_catalog, opener, this->_context.sleep}, {this->_options.home, std::chrono::seconds(settings.windowTimeout)});
+    if (progress) loader.onProgress(std::move(progress));
+    return loader.load(scene, dryRun);
+}
+
+void xscene::manage::Manager::addChecks(x::app::Doctor& doctor) const
+{
+    doctor.add("windows", [this](void) {
+        if (this->_context.desktop.available()) return x::app::CheckResult{x::app::Health::Ok, this->_context.desktop.name(), ""};
+        return x::app::CheckResult{x::app::Health::Warning, this->_context.desktop.error(), "scenes still load, windows are not placed nor moved"};
+    });
+    doctor.add("terminal", [this](void) {
+        const std::vector<std::string> preferred = preferred_terminals(this->settings(), this->_context.environment);
+        const xscene::terminal::Driver* driver = xscene::terminal::choose_driver(preferred, this->_options.compositor, this->_context.launcher);
+        if (driver != nullptr) return x::app::CheckResult{x::app::Health::Ok, std::string(driver->name), ""};
+        return x::app::CheckResult{x::app::Health::Failure, "no known terminal found", "install one (ptyxis, gnome-terminal, konsole, kitty...) or set \"terminal\" in the settings"};
+    });
+    doctor.add("tmux", [this](void) {
+        if (this->_context.launcher.find("tmux").has_value()) return x::app::CheckResult{x::app::Health::Ok, "found", ""};
+        return x::app::CheckResult{x::app::Health::Warning, "not found", "install tmux for tabs, splits and resumed sessions"};
+    });
+    doctor.add("editor", [this](void) {
+        const std::vector<std::string> command = this->editorCommand();
+        if (!command.empty()) return x::app::CheckResult{x::app::Health::Ok, command.front(), ""};
+        return x::app::CheckResult{x::app::Health::Warning, "none", "set $EDITOR for \"xscene edit\""};
+    });
+}
+
+xscene::manage::Manager::Manager(xscene::manage::ManagerContext context, xscene::manage::ManagerOptions options)
+: _context{std::move(context)}, _options{std::move(options)}, _store{this->_options.config / "scenes"}, _trust{this->_options.state / "approved"},
+  _catalog{xscene::app::application_folders(this->_context.environment, this->_options.home)}
+{}

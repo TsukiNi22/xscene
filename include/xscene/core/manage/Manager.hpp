@@ -1,0 +1,118 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Manager.hpp
+
+File Description:
+##  What the interfaces do with the scenes: list, approve, create, edit, load, remove
+\**************************************************************/
+
+#ifndef XSCENE_MANAGER_H
+    #define XSCENE_MANAGER_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #define _Attribute
+    #include <utils/utils.hpp>                    // _nodiscard
+    #include "xscene/core/settings/Settings.hpp"  // xscene::settings::Settings
+    #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
+    #include "xscene/core/scene/SceneStore.hpp"   // xscene::scene::SceneStore
+    #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
+    #include "xscene/core/app/AppCatalog.hpp"     // xscene::app::AppCatalog
+    #include "xscene/core/manage/editor.hpp"      // xscene::manage::editor_command
+    #include "xscene/core/apply/Loader.hpp"       // xscene::apply::Sleep, Progress
+    #include "xscene/core/scene/Trust.hpp"        // xscene::scene::Trust
+    #include <x/app/doctor/Doctor.hpp>            // x::app::Doctor
+    #include <x/desktop/session.hpp>              // x::desktop::Compositor
+    #include <x/app/environment.hpp>              // x::app::Environment
+    #include <filesystem>                         // std::filesystem::path
+    #include <string>                             // std::string
+    #include <vector>                             // std::vector
+
+namespace xscene::manage { // namespace start
+
+//----------------------------------------------------------------//
+/* STRUCT */
+struct ManagerOptions {
+    std::filesystem::path config; // scenes and settings
+    std::filesystem::path state; // approvals
+    std::filesystem::path home;
+    std::string shell = "/bin/sh"; // of the panes
+    x::desktop::Compositor compositor = x::desktop::Compositor::Unknown;
+    bool windows = false;
+};
+
+struct ManagerContext {
+    xscene::system::ILauncher& launcher;
+    xscene::system::IDesktop& desktop;
+    x::app::Environment environment;
+    xscene::apply::Sleep sleep;
+};
+
+// A scene as it is now: what has to be shown before it is approved
+struct Review {
+    std::string name;
+    std::string content; // of the file, given back to approve()
+    std::vector<std::string> lines; // what it opens, runs and types
+    bool approved = false;
+    bool changed = false; // approved once, then edited
+};
+
+//----------------------------------------------------------------//
+/* CLASS */
+class Manager {
+    private:
+        xscene::manage::ManagerContext _context;
+        xscene::manage::ManagerOptions _options;
+        xscene::scene::SceneStore _store;
+        xscene::scene::Trust _trust;
+        xscene::app::AppCatalog _catalog;
+
+        // ---------- Pre-Function -------- //
+        // Parse exactly this content: what is shown is what will be approved
+        _nodiscard xscene::scene::Scene parse_(const std::string& name, const std::string& content) const;
+        _nodiscard xscene::manage::Review review_(const std::string& name, const std::string& content) const;
+    public:
+        // ---------- Pre-Function -------- //
+        /* reading */
+        // A file from elsewhere, read but not added. Throws when the name is already taken
+        _nodiscard xscene::manage::Review reviewFile(const std::filesystem::path& file, const std::string& name) const;
+        /* writing */
+        void add(const xscene::manage::Review& review) const; // write the reviewed file and approve it
+        void create(const std::string& name) const; // a starting scene, throws when the name is taken
+        // Run the editor of the user; the approval of an approved scene follows the edit
+        void edit(const std::string& name);
+        void remove(const std::string& name) const; // the scene and its approval: ask before
+        /* loading: throws InvalidArgument when the scene is not approved (never needed with dryRun) */
+        _nodiscard xscene::apply::LoadReport load(const std::string& name, const bool dryRun, xscene::apply::Progress progress = {});
+        /* checks of --doctor */
+        void addChecks(x::app::Doctor& doctor) const;
+
+        // ------------ Function ---------- //
+        _nodiscard inline xscene::settings::Settings settings(void) const              {return xscene::settings::load_settings(this->_options.config / "settings.toml");};
+        _nodiscard inline xscene::manage::Review review(const std::string& name) const {return this->review_(name, this->_store.content(name));};
+        _nodiscard inline std::vector<std::string> editorCommand(void) const           {return xscene::manage::editor_command(this->_context.environment, this->_context.launcher, this->_options.windows);};
+        inline void approve(const xscene::manage::Review& review) const                {this->_trust.approve(review.name, review.content);};
+        /* getter */
+        _nodiscard inline std::vector<std::string> names(void) const   {return this->_store.names();};
+        _nodiscard inline std::filesystem::path file(const std::string& name) const {return this->_store.file(name);};
+        _nodiscard inline bool contains(const std::string& name) const {return this->_store.contains(name);};
+        _nodiscard inline xscene::scene::Scene scene(const std::string& name) const {return this->_store.load(name);};
+        _nodiscard inline const xscene::manage::ManagerOptions& options(void) const {return this->_options;};
+
+        // ---------- Constructor --------- //
+        Manager(xscene::manage::ManagerContext context, xscene::manage::ManagerOptions options);
+};
+
+} // namespace end
+
+#endif /* XSCENE_MANAGER_H */
