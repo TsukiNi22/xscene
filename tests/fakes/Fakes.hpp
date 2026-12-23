@@ -1,0 +1,127 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file Fakes.hpp
+
+File Description:
+##  Fake system of the tests: nothing is started, no window of the computer is read or touched
+\**************************************************************/
+
+#ifndef XSCENE_TESTS_FAKES_H
+    #define XSCENE_TESTS_FAKES_H
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+    #include "xscene/core/system/ILauncher.hpp"   // xscene::system::ILauncher
+    #include "xscene/core/system/IDesktop.hpp"    // xscene::system::IDesktop
+    #include <functional>                         // std::function
+    #include <filesystem>                         // std::filesystem::path
+    #include <optional>                           // std::optional
+    #include <string>                             // std::string
+    #include <vector>                             // std::vector
+    #include <set>                                // std::set
+
+namespace xscene::testing { // namespace start
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+// Records what would be run; the hooks play the part of the programs
+class FakeLauncher final: public xscene::system::ILauncher {
+    public:
+        std::set<std::string> programs; // installed ones
+        std::vector<xscene::system::Launch> started;
+        std::vector<xscene::system::Launch> ran;
+        std::vector<xscene::system::Launch> attached;
+        std::function<xscene::system::RunResult(const xscene::system::Launch&)> onRun; // none: success, no output
+        std::function<void(const xscene::system::Launch&, long long)> onStart; // <launch, pid>
+        std::function<int(const xscene::system::Launch&)> onAttach; // none: 0
+        long long pid = 100; // of the next program
+
+        // ------------ Function ---------- //
+        std::optional<std::filesystem::path> find(std::string_view program) const override
+        {
+            if (!this->programs.contains(std::string(program))) return std::nullopt;
+            return std::filesystem::path("/usr/bin") / program;
+        }
+
+        long long start(const xscene::system::Launch& launch) override
+        {
+            const long long current = this->pid++;
+
+            this->started.push_back(launch);
+            if (this->onStart) this->onStart(launch, current);
+            return current;
+        }
+
+        xscene::system::RunResult run(const xscene::system::Launch& launch) override
+        {
+            this->ran.push_back(launch);
+            return this->onRun ? this->onRun(launch) : xscene::system::RunResult{0, ""};
+        }
+
+        int attach(const xscene::system::Launch& launch) override
+        {
+            this->attached.push_back(launch);
+            return this->onAttach ? this->onAttach(launch) : 0;
+        }
+};
+
+// A desktop held in memory
+class FakeDesktop final: public xscene::system::IDesktop {
+    public:
+        std::vector<xscene::system::Window> windows;
+        std::vector<std::pair<std::uint64_t, x::desktop::Rect>> placed;
+        std::vector<std::pair<std::uint64_t, int>> moved;
+        std::vector<std::uint64_t> closed;
+        bool reachable = true;
+        bool refuses = false; // place and move fail
+        std::uint64_t next = 1;
+
+        // ------------ Function ---------- //
+        std::uint64_t open(const std::string& app, const long long pid = 0, const std::string& title = "")
+        {
+            this->windows.push_back({this->next, app, title, pid, {}, 1, false});
+            return this->next++;
+        }
+
+        bool available(void) const override                     {return this->reachable;};
+        std::string name(void) const override                   {return "fake";};
+        std::string error(void) const override                  {return this->reachable ? "" : "no desktop";};
+        std::vector<xscene::system::Window> list(void) override {return this->windows;};
+        bool activate(const std::uint64_t) override             {return true;};
+
+        bool place(const std::uint64_t id, const x::desktop::Rect& frame) override
+        {
+            if (this->refuses) return false;
+            this->placed.emplace_back(id, frame);
+            return true;
+        }
+
+        bool moveToWorkspace(const std::uint64_t id, const int workspace) override
+        {
+            if (this->refuses) return false;
+            this->moved.emplace_back(id, workspace);
+            return true;
+        }
+
+        bool close(const std::uint64_t id) override
+        {
+            this->closed.push_back(id);
+            std::erase_if(this->windows, [id](const xscene::system::Window& window) {return window.id == id;});
+            return true;
+        }
+};
+
+} // namespace end
+
+#endif /* XSCENE_TESTS_FAKES_H */

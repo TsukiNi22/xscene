@@ -1,0 +1,71 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author Tsukini
+
+File Name:
+##  @file request.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Exception
+#define _Arguments
+#include <utils/utils.hpp>
+#include "xscene/ui/cli/request.hpp"
+#include <initializer_list>
+#include <gtest/gtest.h>
+#include <string>
+#include <vector>
+
+static xscene::ui::cli::Request parse(const std::initializer_list<const char*> words)
+{
+    utils::arguments::ArgParser parser;
+    std::vector<const char*> argv = {"xscene"};
+
+    argv.insert(argv.end(), words);
+    xscene::ui::cli::setup_parser(parser);
+    return xscene::ui::cli::parse_request(parser, static_cast<int>(argv.size()), argv.data());
+}
+
+TEST(Request, NothingAskedIsTheInterface)
+{
+    EXPECT_TRUE(parse({}).command.empty());
+}
+
+TEST(Request, CommandTargetAndFlags)
+{
+    const xscene::ui::cli::Request load = parse({"load", "work", "--dry-run"});
+    EXPECT_EQ(load.command, "load");
+    EXPECT_EQ(load.targets, std::vector<std::string>{"work"});
+    EXPECT_TRUE(load.dryRun);
+
+    EXPECT_EQ(parse({"import", "shared.toml", "--name", "mine"}).name, "mine");
+    EXPECT_EQ(parse({"import", "--name", "mine", "shared.toml"}).targets, std::vector<std::string>{"shared.toml"});
+    EXPECT_TRUE(parse({"remove", "work", "-y"}).yes);
+    EXPECT_TRUE(parse({"--json", "list"}).common.json);
+}
+
+TEST(Request, WhatIsNotACommandIsRefused)
+{
+    EXPECT_THROW((void)parse({"fly"}), utils::exception::IException);
+    EXPECT_THROW((void)parse({"show"}), utils::exception::IException);
+    EXPECT_THROW((void)parse({"list", "extra"}), utils::exception::IException);
+}
+
+TEST(Request, EveryCommandIsCompleted)
+{
+    const x::app::Completion completion = xscene::ui::cli::completion();
+
+    EXPECT_EQ(completion.program, "xscene");
+    EXPECT_EQ(completion.commands.size(), 8U);
+}
