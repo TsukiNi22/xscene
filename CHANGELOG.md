@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows: packages and a zip, start-up entries of the Run keys and Startup folders
 - Placing, closing, snapshots and macros on X11, Sway and Windows
 
+### Changed
+- Requires libx 0.7.0: its `x::term::KeyParser` keeps the answers of the terminal out of a recording
+
 ### Fixed
 - `record`: text typed with the echo of the terminal off is never kept, a `secret:` step replaces it
 - `record`: the answers of the terminal (position, colour, device, focus, mouse) are not steps
