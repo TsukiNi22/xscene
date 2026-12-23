@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.0]
 
 ### Added
+- HTML documentation: technical page and project graph
 - `record <scene>`: typed text becomes a macro, reviewed before saving
 - `record --after <item>`: where the macro runs
 - `record --global`: keys of the desktop, in a window (X11, Windows)

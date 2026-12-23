@@ -1,5 +1,8 @@
 # xscene
 
+> [!TIP]
+> Documentation [TsukiNi22/xscene](https://tsukini22.github.io/xscene/docs/) (v1.1.0).
+
 Saves a working setup (terminals, apps, windows, macros) and brings it back.
 
 ### Table of Contents

@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en" data-page="technical" data-storage-key="xscene" data-repo="TsukiNi22/xscene">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>xscene · Technical documentation</title>
+<style>
+/* Visual system of the user's HTML pages (source: html-doc/templates/technical.html, R-Type doc colors +
+   context-forge layout). Inlined in each page by scripts/new_page.py: pages stay self-contained. */
+:root {
+  color-scheme: light; /* the fields, the scrollbars and the rest drawn by the browser follow the theme */
+  accent-color: var(--accent);
+  --bg: #efede8;
+  --surface: #f7f5f0;
+  --text: #1d1f23;
+  --muted: #5d636e;
+  --border: #dad6cd;
+  --accent: #2f5bd3;
+  --accent-soft: #e6ecfb;
+  --warn: #a8540a;
+  --warn-soft: #fbefe3;
+  --ok: #1f7a4a;
+  --ok-soft: #e3f4ea;
+  --code-bg: #e9e6df;
+  --node: #f7f5f0;
+  --node-alt: #eef1f8;
+  --line: #868c97;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #15171b;
+    --surface: #1d2025;
+    --text: #e6e7ea;
+    --muted: #9aa0ab;
+    --border: #30343b;
+    --accent: #7d9cf0;
+    --accent-soft: #232c45;
+    --warn: #f0a868;
+    --warn-soft: #3a2a1b;
+    --ok: #6fcf97;
+    --ok-soft: #1b3326;
+    --code-bg: #24272d;
+    --node: #23262c;
+    --node-alt: #283043;
+    --line: #747a85;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15171b;
+  --surface: #1d2025;
+  --text: #e6e7ea;
+  --muted: #9aa0ab;
+  --border: #30343b;
+  --accent: #7d9cf0;
+  --accent-soft: #232c45;
+  --warn: #f0a868;
+  --warn-soft: #3a2a1b;
+  --ok: #6fcf97;
+  --ok-soft: #1b3326;
+  --code-bg: #24272d;
+  --node: #23262c;
+  --node-alt: #283043;
+  --line: #747a85;
+}
+/* scrollbars: thin, a transparent track, a rounded thumb in the theme (never the wide grey bar of the browser on hover) */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--line) 55%, transparent) transparent; }
+*:hover { scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--line) 55%, transparent); background-clip: padding-box; border: 3px solid transparent; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--line); background-clip: padding-box; border-width: 2px; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 40px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+main { min-width: 0; }
+header h1 { font-size: 34px; line-height: 1.2; margin: 0 0 8px; }
+header p { color: var(--muted); margin: 0 0 32px; max-width: 70ch; }
+section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  scroll-margin-top: 72px;
+}
+h2 { font-size: 22px; margin: 0 0 16px; }
+h3 { font-size: 17px; margin: 28px 0 10px; }
+/* What a page may hold without a class of its own: never a default of the browser. :where(): any rule of a component wins */
+:where(h4) { font-size: 15.5px; margin: 22px 0 8px; }
+:where(h5) { font-size: 14.5px; margin: 18px 0 6px; }
+:where(h6) { font-size: 13px; margin: 16px 0 6px; color: var(--muted); }
+:where(hr) { border: 0; border-top: 1px solid var(--border); margin: 24px 0; }
+:where(blockquote) { margin: 16px 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--border); color: var(--muted); }
+:where(kbd) { font: 0.82em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+:where(mark) { background: color-mix(in srgb, var(--warn) 28%, transparent); color: var(--text); border-radius: 3px; padding: 0 3px; }
+:where(samp) { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+:where(abbr[title]) { text-decoration: underline dotted var(--muted); cursor: help; }
+:where(small) { font-size: 13px; }
+:where(sub, sup) { line-height: 0; }
+:where(details) { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; }
+:where(summary) { cursor: pointer; font-weight: 600; }
+:where(details[open] > summary) { margin-bottom: 8px; }
+:where(dl) { margin: 12px 0; }
+:where(dt) { font-weight: 600; }
+:where(dd) { margin: 0 0 8px 16px; }
+:where(caption) { caption-side: top; text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 6px; }
+:where(fieldset) { margin: 12px 0; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+:where(legend) { padding: 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+:where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { font: inherit; font-size: 14.5px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; max-width: 100%; }
+:where(input, select, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:where(input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:where(button:not([class])) { font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+:where(button:not([class])):hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+:where(button:not([class])):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(button:disabled) { opacity: .55; cursor: not-allowed; }
+:where(progress, meter) { max-width: 100%; }
+p, li { max-width: 75ch; }
+a { color: var(--accent); }
+code {
+  font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+pre code { background: none; padding: 0; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+td pre { margin: 0; }
+td > :first-child { margin-top: 0; }
+td > :last-child { margin-bottom: 0; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.callout {
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  padding: 12px 16px;
+  border-radius: 0 6px 6px 0;
+  margin: 16px 0;
+}
+.callout.warn { background: var(--warn-soft); border-left-color: var(--warn); }
+.callout.ok { background: var(--ok-soft); border-left-color: var(--ok); }
+.callout > :first-child { margin-top: 0; }
+.callout > :last-child { margin-bottom: 0; }
+figure { margin: 20px 0; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+:where(main, figure, .stepper, .diagram) svg text { fill: var(--text); } /* any text of a drawing: the theme's colour, no weight (every class below wins) */
+svg .box { fill: var(--node); stroke: var(--line); stroke-width: 1.2; }
+svg .box-alt { fill: var(--node-alt); stroke: var(--accent); stroke-width: 1.2; }
+svg .group { fill: none; stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 5 4; }
+svg .lbl { fill: var(--text); font: 13px system-ui, sans-serif; }
+svg .small { fill: var(--muted); font: 11.5px system-ui, sans-serif; }
+svg .title { fill: var(--muted); font: 600 12px system-ui, sans-serif; letter-spacing: .05em; }
+svg .mono { fill: var(--text); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; } /* values, code, file content */
+svg .mono-s { fill: var(--text); font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+svg .edge { stroke: var(--line); stroke-width: 1.4; fill: none; }
+svg .edge-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+svg .dash { stroke-dasharray: 4 4; }
+svg .arrow { fill: var(--line); }
+svg .arrow-accent { fill: var(--accent); }
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 18px;
+  height: 56px; padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.tabs { display: flex; gap: 4px; margin-left: 8px; overflow-x: auto; }
+.tabs[hidden] { display: none; }
+.tabs a {
+  padding: 6px 12px; border-radius: 6px;
+  color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap;
+}
+.tabs a:hover { color: var(--text); background: var(--code-bg); }
+.tabs a.current { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.topbar .spacer { flex: 1; }
+.topbar .tabs { scrollbar-width: none; } /* a long name squeezes the tabs: they scroll, no bar in the bar */
+.topbar .tabs::-webkit-scrollbar { display: none; }
+.topbar .top-actions { margin-left: auto; } /* on the right even when no tab or spacer pushes them (small screens) */
+.icon-btn {
+  display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 50%;
+  cursor: pointer; text-decoration: none;
+  transition: border-color .15s, color .15s;
+}
+.icon-btn:hover { color: var(--accent); border-color: var(--accent); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon-btn svg { width: 18px; height: 18px; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; padding: 24px 16px 60px; gap: 16px; }
+  .topbar { gap: 10px; padding: 0 12px; }
+  .brand .ver { display: none; }
+  .menu-btn { display: grid; }
+  .sidebar { position: fixed; top: 56px; left: 0; bottom: 0; z-index: 25; width: min(300px, 85vw); max-height: none; padding: 16px 10px; background: var(--bg); border-right: 1px solid var(--border); transform: translateX(-105%); transition: transform .2s; }
+  .sidebar.open { transform: none; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+  section { padding: 20px 16px; }
+  header h1 { font-size: 27px; }
+}
+/* Language switch (EN / FR pill) */
+.lang-switch {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface);
+}
+.lang-switch button {
+  border: 0; background: none; color: var(--text); cursor: pointer;
+  font: 600 12.5px system-ui, sans-serif; letter-spacing: .03em;
+  padding: 4px 11px; border-radius: 999px; transition: background .2s, color .2s;
+}
+.lang-switch button.on { background: var(--accent); color: var(--surface); }
+.lang-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Theme switch: blue track + sun (light), black track + moon and stars (dark) */
+.theme-switch {
+  position: relative; width: 58px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 999px;
+  background: #2196f3; cursor: pointer; transition: background .3s;
+}
+.theme-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-switch .knob {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; transition: transform .3s, background .3s;
+}
+.theme-switch .knob svg { width: 22px; height: 22px; }
+.theme-switch .sun { display: block; }
+.theme-switch .moon, .theme-switch .stars { display: none; }
+.theme-switch .stars { position: absolute; inset: 0; }
+.theme-switch .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; }
+.theme-switch .stars i:nth-child(1) { left: 9px; top: 9px; }
+.theme-switch .stars i:nth-child(2) { left: 16px; top: 18px; width: 1.5px; height: 1.5px; }
+.theme-switch .stars i:nth-child(3) { left: 21px; top: 8px; width: 1.5px; height: 1.5px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-switch { background: #0b0b0d; box-shadow: inset 0 0 0 1px #2a2c31; }
+  :root:not([data-theme="light"]) .theme-switch .knob { transform: translateX(28px); background: #ffffff; }
+  :root:not([data-theme="light"]) .theme-switch .sun { display: none; }
+  :root:not([data-theme="light"]) .theme-switch .moon, :root:not([data-theme="light"]) .theme-switch .stars { display: block; }
+}
+:root[data-theme="dark"] .theme-switch { background: #0b0b0d; box-shadow: inset 0 0 0 1px #2a2c31; }
+:root[data-theme="dark"] .theme-switch .knob { transform: translateX(28px); background: #ffffff; }
+:root[data-theme="dark"] .theme-switch .sun { display: none; }
+:root[data-theme="dark"] .theme-switch .moon, :root[data-theme="dark"] .theme-switch .stars { display: block; }
+/* Bilingual content: only the active language is shown */
+:root[lang="en"] [data-lang="fr"], :root[lang="fr"] [data-lang="en"] { display: none !important; }
+/* ---------- Header: logo + version badge, mobile menu ---------- */
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.brand .logo { width: 26px; height: 26px; flex: none; color: var(--accent); object-fit: contain; }
+.brand { min-width: 0; }
+.brand .repo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.brand .ver { font-size: 12px; color: var(--muted); font-weight: 500; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; }
+.brand .ver:empty { display: none; } /* no version: the name alone */
+.menu-btn { display: none; }
+/* ---------- Sidebar tree (pages > sections of the current page) ---------- */
+.sidebar { position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 14px; }
+@media (max-width: 860px) { .sidebar { position: fixed; top: 56px; max-height: none; } } /* off-canvas menu: out of the flow */
+.sidebar p { margin: 0 0 8px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.sidebar a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--border); }
+.sidebar a:hover, .sidebar a.active { color: var(--accent); border-left-color: var(--accent); }
+/* ---------- Page header: eyebrow + title + lead ---------- */
+.page-eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); margin-bottom: 6px; }
+header .lead { font-size: 17px; color: var(--muted); margin: 0 0 32px; max-width: 70ch; }
+/* ---------- Heading anchors ---------- */
+h2 .anchor, h3 .anchor { margin-left: 8px; color: var(--muted); font-weight: 400; text-decoration: none; opacity: 0; transition: opacity .15s; }
+h2:hover .anchor, h3:hover .anchor, .anchor:focus { opacity: 1; }
+/* ---------- Code blocks: title bar + copy button ---------- */
+pre { position: relative; }
+pre[data-title]::before {
+  content: attr(data-title); display: block; margin: -14px -16px 12px; padding: 6px 16px;
+  font: 12px system-ui, sans-serif; color: var(--muted); border-bottom: 1px solid var(--border);
+  background: var(--surface); border-radius: 7px 7px 0 0;
+}
+pre .copy {
+  position: absolute; top: 8px; right: 8px; font: 12px system-ui, sans-serif; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  border-radius: 6px; padding: 3px 8px; opacity: 0; transition: opacity .15s;
+}
+pre[data-title] .copy { top: 5px; }
+pre[data-title]::before { white-space: normal; overflow-wrap: anywhere; padding-right: 72px; } /* a long title wraps: never under the Copy button, never past the block */
+.figure-scroll { overflow-x: auto; } /* a drawing on a small screen scrolls in its box (base.js), its labels stay readable */
+.figure-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+pre:hover .copy, pre .copy:focus { opacity: 1; }
+pre .copy:hover { color: var(--text); }
+/* ---------- Content tabs ---------- */
+.ctabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); margin: 12px 0; }
+.ctabs button { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 12px; cursor: pointer; color: var(--muted); font: 500 14px system-ui, sans-serif; }
+.ctabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+.ctab-panel { display: none; }
+.ctab-panel.active { display: block; }
+/* ---------- Previous / next page ---------- */
+.pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 32px; }
+.pager a { flex: 1; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); text-decoration: none; }
+.pager a:hover { border-color: var(--accent); }
+.pager a span { display: block; font-size: 12px; color: var(--muted); }
+.pager a.next { text-align: right; }
+.pager:empty { display: none; }
+/* ---------- Footer ---------- */
+/* RGAA 12.7: skip link, first focusable element of the page (visible only when focused); the target is the main region */
+.skip-link { position: absolute; left: 8px; top: -64px; z-index: 1000; padding: 10px 14px; border-radius: 8px; background: var(--accent); color: var(--surface); font-weight: 600; text-decoration: none; }
+.skip-link:focus, .skip-link:focus-visible { top: 8px; outline: 2px solid var(--text); outline-offset: 2px; }
+.skip-link code { color: var(--surface); }
+main:focus { outline: none; }
+/* RGAA 7.3: a block that scrolls (code, table) is reached and scrolled with the keyboard */
+pre:focus-visible, .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+footer.site { max-width: 1180px; margin: 0 auto; padding: 22px 24px 30px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+footer.site a { color: var(--accent); }
+@media (max-width: 860px) {
+  .menu-btn { display: grid; }
+  footer.site { padding: 20px 16px; }
+  .topbar .tabs { display: none; } /* the sidebar (menu) gives the navigation on mobile */
+}
+.topbar .icon-btn, .topbar .lang-switch, .topbar .theme-switch { flex: none; }
+.topbar .tabs { min-width: 0; }
+@media (max-width: 860px) {
+  .topbar .spacer { display: none; }
+  .topbar .tabs { flex: 1 1 auto; }
+  .topbar .icon-btn { width: 32px; height: 32px; }
+}
+@media (max-width: 480px) {
+  .topbar { gap: 8px; padding: 0 10px; }
+  .topbar a.icon-btn[href] { display: none; } /* GitHub link: also in the footer / graph panel */
+  .lang-switch button { padding: 4px 9px; }
+}
+@media (min-width: 1340px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 880px) minmax(0, 1fr); max-width: none; }
+  .layout > .sidebar { grid-column: 1; justify-self: end; width: 230px; }
+  .layout > main { grid-column: 2; }
+  footer.site { max-width: 880px; }
+}
+/* ---------- No scroll beyond the page ---------- */
+html, body { overscroll-behavior: none; }
+/* ---------- Top right actions: same height, grouped, divider ---------- */
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.top-actions .divider { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+.top-actions .icon-btn { width: 34px; height: 34px; }
+.top-actions .lang-switch { height: 34px; padding: 3px; background: var(--code-bg); border: 1px solid var(--border); }
+.top-actions .lang-switch button { height: 26px; padding: 0 10px; font-size: 12px; }
+.top-actions .theme-switch { width: 56px; height: 30px; border: 1px solid transparent; }
+.top-actions .theme-switch .knob { top: 2px; left: 2px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .top-actions .theme-switch { border-color: var(--border); box-shadow: none; }
+  :root:not([data-theme="light"]) .top-actions .theme-switch .knob { transform: translateX(26px); }
+}
+:root[data-theme="dark"] .top-actions .theme-switch { border-color: var(--border); box-shadow: none; }
+:root[data-theme="dark"] .top-actions .theme-switch .knob { transform: translateX(26px); }
+@media (max-width: 480px) { .top-actions .divider { display: none; } }
+/* ---------- Responsive: phones, tablets, touch screens, notches, TVs, print ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+img, video, canvas, svg { max-width: 100%; }
+img, video { height: auto; }
+main, footer.site, .sidebar { overflow-wrap: break-word; }
+code { overflow-wrap: anywhere; }
+pre, pre code { overflow-wrap: normal; }
+td code, th code { overflow-wrap: inherit; } /* base.js: a cell that keeps its words whole unless one is too long for any column */
+.sidebar { max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); overscroll-behavior: contain; }
+/* Notches and rounded corners (viewport-fit=cover): the content stays inside the safe area */
+.topbar { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.layout { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
+/* Very large screens (TV, 4K): a bigger base so the page stays readable at a distance */
+@media (min-width: 1900px) { body { font-size: 18px; } }
+@media (min-width: 2600px) { body { font-size: 21px; } }
+/* Tablets and small laptops: tighter column gap */
+@media (min-width: 861px) and (max-width: 1100px) { .layout { gap: 24px; grid-template-columns: 210px minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .topbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .layout { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .sidebar { top: 56px; bottom: 0; height: auto; align-self: stretch; max-height: none; padding-bottom: max(16px, env(safe-area-inset-bottom)); overflow-y: auto; } /* the menu down to the bottom of the screen, not the height of its links */
+  input, select, textarea { font-size: 16px; } /* under 16px iOS zooms the page on focus */
+  table { font-size: 13.5px; }
+  th, td { padding: 6px 8px; }
+  pre { font-size: 12.5px; padding: 12px; }
+  pre[data-title]::before { margin: -12px -12px 12px; padding-left: 12px; } /* the padding of the block: else its title bar is wider than it and it scrolls for nothing */
+  .formula { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+@media (max-width: 600px) {
+  .pager { flex-direction: column; }
+  .pager a.next { text-align: left; }
+  section { border-radius: 8px; }
+  h2 { font-size: 20px; }
+  .ctabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ctabs button { white-space: nowrap; flex: none; }
+}
+@media (max-width: 480px) {
+  .layout { padding-top: 16px; }
+  header h1 { font-size: 24px; }
+  header .lead { font-size: 16px; }
+  .callout { padding: 10px 12px; }
+}
+/* Phone held sideways: little height, keep the bar slim */
+@media (max-height: 480px) and (orientation: landscape) {
+  .topbar { height: 48px; }
+  .sidebar { top: 48px; }
+  section { scroll-margin-top: 56px; }
+}
+/* Touch (no hover): what only showed on hover is always there, and targets are finger sized */
+@media (hover: none) {
+  pre .copy { opacity: 1; }
+  pre:not([data-title]):not([data-nocopy]) { padding-top: 40px; } /* the Copy button always there: above the code, not over it */
+  h2 .anchor, h3 .anchor { opacity: 1; }
+  dfn[data-def] { cursor: pointer; }
+}
+@media (pointer: coarse) {
+  .icon-btn { width: 44px; height: 44px; }
+  .topbar .icon-btn { width: 40px; height: 40px; } /* over the size of a small screen: a finger first */
+  pre:not([data-title]):not([data-nocopy]) { padding-top: 50px; }
+  .top-actions .icon-btn { width: 40px; height: 40px; }
+  .tabs a, .ctabs button, .sidebar a { min-height: 44px; display: flex; align-items: center; }
+  .sidebar a { padding-top: 0; padding-bottom: 0; }
+  .lang-switch button, .top-actions .lang-switch button { min-height: 32px; min-width: 38px; }
+  pre .copy { padding: 8px 12px; font-size: 13px; }
+  summary { min-height: 44px; padding-block: 10px; } /* still a list item: its marker kept, a long word wraps */
+  .pager a, .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .theme-switch, .lang-switch, .icon-btn { border: 1px solid ButtonText; }
+  .tabs a.current, .ctabs button.active, .lang-switch button.on { outline: 2px solid Highlight; }
+}
+@media print {
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --bg: #ffffff; --surface: #ffffff; --text: #1d1f23; --muted: #5d636e; --border: #dad6cd; --accent: #2f5bd3; --accent-soft: #e6ecfb;
+    --warn: #a8540a; --warn-soft: #fbefe3; --ok: #1f7a4a; --ok-soft: #e3f4ea; --code-bg: #e9e6df; --node: #f7f5f0; --node-alt: #eef1f8; --line: #868c97;
+  }
+  .table-wrap, .figure-scroll { overflow: visible; }
+  td, th { white-space: normal !important; min-width: 0 !important; } /* base.js fits a table to the screen, not to the paper */
+  .topbar, .sidebar, .pager, .menu-btn, pre .copy, .top-actions, .h-anchor, .anchor { display: none !important; }
+  .layout { display: block; max-width: none; padding: 0; }
+  section { break-inside: avoid-page; border: 0; padding: 0 0 12px; background: none; }
+  pre { white-space: pre-wrap; overflow: visible; }
+  body { background: var(--bg); color: var(--text); }
+  a { color: inherit; }
+}
+/* ---------- Additions of this page to html-style/templates/style.css ---------- */
+/* ---------- End of the additions ---------- */
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n>Skip to the content</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Open the navigation" data-i18n-aria-label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="brand" href="index.html"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="8" fill="#161a1d"/><rect x="11" y="13" width="24" height="38" rx="3" fill="#3ddc97"/><rect x="39" y="13" width="14" height="17" rx="3" fill="#8d969d"/><rect x="39" y="34" width="14" height="17" rx="3" fill="#8d969d"/></svg><span class="repo-name">xscene</span><span class="ver repo-version">v1.1.0</span></a>
+  <nav class="tabs" aria-label="Pages">
+    <a href="index.html" class="current" aria-current="page" data-i18n>Technical</a>
+    <a href="graph.html" data-i18n>Graph</a>
+  </nav>
+  <span class="spacer"></span>
+  <div class="top-actions">
+  <a class="icon-btn repo-link" href="https://github.com/TsukiNi22/xscene" title="GitHub repository" data-i18n-title aria-label="GitHub repository" data-i18n-aria-label>
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+  </a>
+  <span class="divider" aria-hidden="true"></span>
+  <div class="lang-switch" role="group" aria-label="Language">
+    <button type="button" data-set-lang="en" class="on">EN</button>
+    <button type="button" data-set-lang="fr">FR</button>
+  </div>
+  <button class="theme-switch" type="button" id="themeToggle" role="switch" aria-checked="false" aria-label="Toggle theme" data-i18n-aria-label title="Toggle theme" data-i18n-title>
+    <span class="stars" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="knob" aria-hidden="true">
+      <svg class="sun" viewBox="0 0 24 24" fill="#ffffff"><circle cx="12" cy="12" r="5.2"/><g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></g></svg>
+      <svg class="moon" viewBox="0 0 24 24"><path d="M15.6 4.2a8 8 0 1 0 4.2 11.6A7 7 0 0 1 15.6 4.2z" fill="#f6c343"/></svg>
+    </span>
+  </button>
+  </div>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Contents" data-i18n-aria-label>
+  <p data-i18n>Contents</p>
+  <a href="#overview"><span data-lang="en">1. Overview</span><span data-lang="fr">1. Vue d'ensemble</span></a>
+  <a href="#install"><span data-lang="en">2. Installation</span><span data-lang="fr">2. Installation</span></a>
+  <a href="#usage"><span data-lang="en">3. Usage</span><span data-lang="fr">3. Utilisation</span></a>
+  <a href="#scene"><span data-lang="en">4. Scene file</span><span data-lang="fr">4. Fichier de scène</span></a>
+  <a href="#apply"><span data-lang="en">5. Loading and closing</span><span data-lang="fr">5. Chargement et fermeture</span></a>
+  <a href="#snapshot"><span data-lang="en">6. Snapshot and restore</span><span data-lang="fr">6. Capture et reprise</span></a>
+  <a href="#macros"><span data-lang="en">7. Macros</span><span data-lang="fr">7. Macros</span></a>
+  <a href="#startup"><span data-lang="en">8. Start-up and login</span><span data-lang="fr">8. Démarrage et connexion</span></a>
+  <a href="#support"><span data-lang="en">9. Desktops and terminals</span><span data-lang="fr">9. Bureaux et terminaux</span></a>
+  <a href="#settings"><span data-lang="en">10. Settings and files</span><span data-lang="fr">10. Réglages et fichiers</span></a>
+  <a href="#development"><span data-lang="en">11. Development</span><span data-lang="fr">11. Développement</span></a>
+</aside>
+
+<main id="main" tabindex="-1">
+<header>
+  <div class="page-eyebrow" data-i18n>Technical documentation</div>
+  <h1><span data-lang="en">Scenes of a working setup</span><span data-lang="fr">Scènes d’un environnement de travail</span></h1>
+  <p class="lead"><span data-lang="en">Terminals, applications, windows and macros, saved and brought back in one action.</span><span data-lang="fr">Terminaux, applications, fenêtres et macros, enregistrés puis rouverts en une action.</span></p>
+</header>
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span data-lang="en">1. Overview</span><span data-lang="fr">1. Vue d'ensemble</span></h2>
+  <p><span data-lang="en">A scene is one TOML file: the terminals, applications and macros of a context. <code>xscene load</code> opens them.</span><span data-lang="fr">Une scène est un fichier TOML : les terminaux, applications et macros d'un contexte. <code>xscene load</code> les ouvre.</span></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Front-end</span><span data-lang="fr">Interface</span></th><th scope="col"><span data-lang="en">Start</span><span data-lang="fr">Lancement</span></th><th scope="col"><span data-lang="en">Use</span><span data-lang="fr">Usage</span></th></tr></thead>
+    <tbody>
+      <tr><td>CLI</td><td><code>xscene &lt;command&gt;</code></td><td><span data-lang="en">Scripts and shortcuts, <code>--json</code></span><span data-lang="fr">Scripts et raccourcis, <code>--json</code></span></td></tr>
+      <tr><td><span data-lang="en">Terminal list</span><span data-lang="fr">Liste en terminal</span></td><td><code>xscene</code></td><td><span data-lang="en">Load, close, snapshot, edit</span><span data-lang="fr">Charger, fermer, capturer, modifier</span></td></tr>
+      <tr><td><span data-lang="en">Window and tray</span><span data-lang="fr">Fenêtre et zone de notification</span></td><td><code>xscene --gui</code></td><td><span data-lang="en">The same scenes (Qt 6)</span><span data-lang="fr">Les mêmes scènes (Qt 6)</span></td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <svg viewBox="0 0 760 280" role="img" aria-label="The interfaces call the manager, the core calls the system through interfaces">
+      <defs>
+        <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="arrow" d="M0 0L10 5L0 10z"/>
+        </marker>
+      </defs>
+      <rect id="ui" class="box" x="230" y="10" width="300" height="64" rx="3"/>
+      <text class="lbl" x="380" y="38" text-anchor="middle">Interfaces</text>
+      <text class="small" x="380" y="57" text-anchor="middle">CLI, terminal list, Qt window</text>
+      <rect id="manager" class="box-alt" x="230" y="108" width="300" height="64" rx="3"/>
+      <text class="lbl" x="380" y="136" text-anchor="middle">Manager</text>
+      <text class="small" x="380" y="155" text-anchor="middle">one entry of the interfaces</text>
+      <rect id="core" class="box" x="20" y="206" width="210" height="64" rx="3"/>
+      <text class="lbl" x="125" y="234" text-anchor="middle">Core</text>
+      <text class="small" x="125" y="253" text-anchor="middle">scene, apply, macro, startup</text>
+      <rect id="ports" class="box" x="275" y="206" width="210" height="64" rx="3"/>
+      <text class="lbl" x="380" y="234" text-anchor="middle">Interfaces of the system</text>
+      <text class="small" x="380" y="253" text-anchor="middle">desktop, keys, processes</text>
+      <rect id="platform" class="box-alt" x="530" y="206" width="210" height="64" rx="3"/>
+      <text class="lbl" x="635" y="234" text-anchor="middle">Platform</text>
+      <text class="small" x="635" y="253" text-anchor="middle">libx and the OS</text>
+      <path id="ui-manager" class="edge" data-from="ui" data-to="manager" marker-end="url(#arr1)"/>
+      <path id="manager-core" class="edge" data-from="manager" data-to="core" marker-end="url(#arr1)"/>
+      <path id="core-ports" class="edge" data-from="core" data-to="ports" marker-end="url(#arr1)"/>
+      <path id="platform-ports" class="edge" data-from="platform" data-to="ports" marker-end="url(#arr1)"/>
+    </svg>
+    <figcaption><span data-lang="en">Figure 1: the core has no interface and no direct system call.</span><span data-lang="fr">Figure 1 : le cœur n'a ni interface ni appel système direct.</span></figcaption>
+  </figure>
+</section>
+
+<!-- 2 -->
+<section id="install">
+  <h2><span data-lang="en">2. Installation</span><span data-lang="fr">2. Installation</span></h2>
+<pre data-title="Fedora, Debian, Ubuntu, Arch"><code>curl -fsSL https://tsukini22.github.io/xscene/setup.sh | bash -s -- --install</code></pre>
+  <p><span data-lang="en">The script adds the package mirror, imports its key, then installs <code>xscene</code>; <code>xscene-pre</code> is the pre-release.</span><span data-lang="fr">Le script ajoute le miroir de paquets, importe sa clé puis installe <code>xscene</code> ; <code>xscene-pre</code> est la pré-version.</span></p>
+  <p><span data-lang="en">Windows: unzip <code>xscene-windows-x64.zip</code> of the latest release.</span><span data-lang="fr">Windows : décompresser <code>xscene-windows-x64.zip</code> de la dernière version.</span></p>
+<pre data-title="From source"><code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized
+sudo cmake --build build --target install --parallel $(nproc)</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Requirement</span><span data-lang="fr">Prérequis</span></th><th scope="col"><span data-lang="en">Version</span><span data-lang="fr">Version</span></th><th scope="col"><span data-lang="en">Note</span><span data-lang="fr">Remarque</span></th></tr></thead>
+    <tbody>
+      <tr><td>CMake, Clang</td><td>3.20, C++20</td><td><span data-lang="en">Build only</span><span data-lang="fr">Compilation seulement</span></td></tr>
+      <tr><td>libutils</td><td>5.0</td><td><span data-lang="en">Errors, arguments</span><span data-lang="fr">Erreurs, arguments</span></td></tr>
+      <tr><td>libx</td><td>0.6</td><td><span data-lang="en">Desktop, terminal, application, window</span><span data-lang="fr">Bureau, terminal, application, fenêtre</span></td></tr>
+      <tr><td>Qt</td><td>6.5</td><td><span data-lang="en">Window; off with <code>-DXSCENE_GUI=OFF</code></span><span data-lang="fr">Fenêtre ; retirée avec <code>-DXSCENE_GUI=OFF</code></span></td></tr>
+    </tbody>
+  </table></div>
+<pre data-title="GNOME"><code>gnome-extensions enable xscene@tsukini22.github.io</code></pre>
+  <p><span data-lang="en">On GNOME the Shell extension gives the windows: enable it after a new login. <code>xscene --doctor</code> says what is usable.</span><span data-lang="fr">Sous GNOME l'extension du Shell donne les fenêtres : l'activer après une reconnexion. <code>xscene --doctor</code> dit ce qui est utilisable.</span></p>
+</section>
+
+<!-- 3 -->
+<section id="usage">
+  <h2><span data-lang="en">3. Usage</span><span data-lang="fr">3. Utilisation</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Command</span><span data-lang="fr">Commande</span></th><th scope="col"><span data-lang="en">Effect</span><span data-lang="fr">Effet</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>new &lt;scene&gt;</code>, <code>edit &lt;scene&gt;</code></td><td><span data-lang="en">A starting scene, changed in <code>$EDITOR</code></span><span data-lang="fr">Une scène de départ, modifiée dans <code>$EDITOR</code></span></td></tr>
+      <tr><td><code>list</code>, <code>show &lt;scene&gt;</code></td><td><span data-lang="en">The scenes, what one opens and runs</span><span data-lang="fr">Les scènes, ce qu'une ouvre et exécute</span></td></tr>
+      <tr><td><code>load &lt;scene&gt;</code></td><td><span data-lang="en">Open it; <code>--dry-run</code> only says what</span><span data-lang="fr">L'ouvrir ; <code>--dry-run</code> dit seulement quoi</span></td></tr>
+      <tr><td><code>close &lt;scene&gt;</code></td><td><span data-lang="en">Close what it opened, asked first</span><span data-lang="fr">Fermer ce qu'elle a ouvert, après demande</span></td></tr>
+      <tr><td><code>snapshot &lt;scene&gt;</code></td><td><span data-lang="en">Save what is open now</span><span data-lang="fr">Enregistrer ce qui est ouvert</span></td></tr>
+      <tr><td><code>import &lt;file&gt;</code>, <code>trust &lt;scene&gt;</code></td><td><span data-lang="en">Add or approve a scene, shown first</span><span data-lang="fr">Ajouter ou approuver une scène, affichée d'abord</span></td></tr>
+      <tr><td><code>remove &lt;scene&gt;</code></td><td><span data-lang="en">Delete it, asked first</span><span data-lang="fr">La supprimer, après demande</span></td></tr>
+      <tr><td><code>record &lt;scene&gt;</code></td><td><span data-lang="en">Record a macro</span><span data-lang="fr">Enregistrer une macro</span></td></tr>
+      <tr><td><code>auto &lt;on|off&gt;</code>, <code>watch</code>, <code>restore</code></td><td><span data-lang="en">Automatic snapshot</span><span data-lang="fr">Capture automatique</span></td></tr>
+      <tr><td><code>startup [list|disable|enable|restore]</code></td><td><span data-lang="en">What starts with the session</span><span data-lang="fr">Ce qui démarre avec la session</span></td></tr>
+      <tr><td><code>login [on|off|cancel]</code></td><td><span data-lang="en">Close chosen apps at login</span><span data-lang="fr">Fermer des applications choisies à la connexion</span></td></tr>
+    </tbody>
+  </table></div>
+<pre data-title="First scene"><code>xscene new work
+xscene edit work
+xscene load work --dry-run
+xscene load work</code></pre>
+  <div class="callout"><p><span data-lang="en"><code>--yes</code> skips the polite question only. No option forces an application to close without asking.</span><span data-lang="fr"><code>--yes</code> évite seulement la question polie. Aucune option ne force une fermeture sans demander.</span></p></div>
+</section>
+
+<!-- 4 -->
+<section id="scene">
+  <h2><span data-lang="en">4. Scene file</span><span data-lang="fr">4. Fichier de scène</span></h2>
+  <p><span data-lang="en">Scenes are in <code>~/.config/xscene/scenes/&lt;name&gt;.toml</code>. A wrong key value is rejected with its path.</span><span data-lang="fr">Les scènes sont dans <code>~/.config/xscene/scenes/&lt;nom&gt;.toml</code>. Une valeur fausse est rejetée avec son chemin.</span></p>
+<pre data-title="work.toml"><code>name = "work"
+close_others = true        # other apps are asked to close
+keep = ["music-player"]
+
+[[terminal]]
+cwd = "~/projects/app"
+tmux = "app"
+run = ["git status"]
+
+[[terminal.tab]]
+title = "logs"
+run = ["tail -f app.log"]
+
+[[app]]
+id = "org.mozilla.firefox"
+urls = ["https://example.org"]
+workspace = 2
+
+[[macro]]
+after = "app:org.mozilla.firefox"
+keys = ["ctrl+t", "text:example.org", "enter"]</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Table</span><span data-lang="fr">Table</span></th><th scope="col"><span data-lang="en">Keys</span><span data-lang="fr">Clés</span></th></tr></thead>
+    <tbody>
+      <tr><td><span data-lang="en">scene</span><span data-lang="fr">scène</span></td><td><code>name</code> <code>description</code> <code>close_others</code> <code>keep</code></td></tr>
+      <tr><td><code>terminal</code></td><td><code>app</code> <code>tmux</code> <code>title</code> <code>cwd</code> <code>run</code> <code>split</code> <code>tab</code> <code>workspace</code> <code>geometry</code></td></tr>
+      <tr><td><code>terminal.tab</code></td><td><code>title</code> <code>cwd</code> <code>run</code> <code>split</code></td></tr>
+      <tr><td><code>terminal.split</code></td><td><code>direction</code> (<code>right</code>, <code>down</code>) <code>cwd</code> <code>run</code></td></tr>
+      <tr><td><code>app</code></td><td><code>id</code> <code>urls</code> <code>files</code> <code>args</code> <code>cwd</code> <code>workspace</code> <code>geometry</code></td></tr>
+      <tr><td><code>macro</code></td><td><code>name</code> <code>after</code> <code>keys</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><span data-lang="en"><code>workspace</code> starts at 1; <code>geometry</code> is <code>[x, y, width, height]</code> in desktop pixels.</span><span data-lang="fr"><code>workspace</code> commence à 1 ; <code>geometry</code> est <code>[x, y, largeur, hauteur]</code> en pixels du bureau.</span></p>
+</section>
+
+<!-- 5 -->
+<section id="apply">
+  <h2><span data-lang="en">5. Loading and closing</span><span data-lang="fr">5. Chargement et fermeture</span></h2>
+  <figure>
+    <svg viewBox="0 0 760 100" role="img" aria-label="A scene is read, approved, planned then applied">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path class="arrow" d="M0 0L10 5L0 10z"/>
+        </marker>
+      </defs>
+      <rect id="read" class="box" x="10" y="18" width="150" height="64" rx="3"/>
+      <text class="lbl" x="85" y="46" text-anchor="middle">Scene file</text>
+      <text class="small" x="85" y="65" text-anchor="middle">TOML</text>
+      <rect id="trust" class="box-alt" x="207" y="18" width="150" height="64" rx="3"/>
+      <text class="lbl" x="282" y="46" text-anchor="middle">Approved copy</text>
+      <text class="small" x="282" y="65" text-anchor="middle">shown first</text>
+      <rect id="plan" class="box" x="404" y="18" width="150" height="64" rx="3"/>
+      <text class="lbl" x="479" y="46" text-anchor="middle">Plan</text>
+      <text class="small" x="479" y="65" text-anchor="middle">--dry-run stops</text>
+      <rect id="apply" class="box" x="601" y="18" width="150" height="64" rx="3"/>
+      <text class="lbl" x="676" y="46" text-anchor="middle">Apply</text>
+      <text class="small" x="676" y="65" text-anchor="middle">open, place, type</text>
+      <path id="read-trust" class="edge" data-from="read" data-to="trust" marker-end="url(#arr2)"/>
+      <path id="trust-plan" class="edge" data-from="trust" data-to="plan" marker-end="url(#arr2)"/>
+      <path id="plan-apply" class="edge" data-from="plan" data-to="apply" marker-end="url(#arr2)"/>
+    </svg>
+    <figcaption><span data-lang="en">Figure 2: only the approved content of a scene runs.</span><span data-lang="fr">Figure 2 : seul le contenu approuvé d'une scène s'exécute.</span></figcaption>
+  </figure>
+  <p><span data-lang="en">A scene runs commands: one from elsewhere is shown and approved before its first load, again when it changes.</span><span data-lang="fr">Une scène exécute des commandes : venue d'ailleurs, elle est affichée et approuvée avant le premier chargement, puis à chaque changement.</span></p>
+  <h3 id="closing"><span data-lang="en">5.1 Closing</span><span data-lang="fr">5.1 Fermeture</span></h3>
+  <p><span data-lang="en">With <code>close_others</code>, the other applications are asked to close, so they can save. A popup counts them.</span><span data-lang="fr">Avec <code>close_others</code>, les autres applications sont priées de se fermer, pour enregistrer. Une fenêtre les compte.</span></p>
+<pre data-title="Popup"><code>Closing 3 apps...                 2 closed, 1 still open
+  Editor    waiting (unsaved work?)
+[ Force ]  [ Cancel ]</code></pre>
+  <div class="callout warn"><p><span data-lang="en"><code>Force</code> kills the process after your answer only, and loses its unsaved work.</span><span data-lang="fr"><code>Force</code> tue le processus seulement après votre réponse, et perd son travail non enregistré.</span></p></div>
+  <p><span data-lang="en">Never closed: the desktop shell, <code>xscene</code> itself, <code>xcluster</code> processes, the <code>keep</code> and <code>protect</code> lists.</span><span data-lang="fr">Jamais fermés : le shell du bureau, <code>xscene</code>, les processus <code>xcluster</code>, les listes <code>keep</code> et <code>protect</code>.</span></p>
+</section>
+
+<!-- 6 -->
+<section id="snapshot">
+  <h2><span data-lang="en">6. Snapshot and restore</span><span data-lang="fr">6. Capture et reprise</span></h2>
+  <p><span data-lang="en"><code>snapshot</code> saves the open terminals and applications as a scene, with workspaces and places when the desktop gives them.</span><span data-lang="fr"><code>snapshot</code> enregistre les terminaux et applications ouverts, avec espaces de travail et positions si le bureau les donne.</span></p>
+  <p><span data-lang="en"><code>auto on</code> saves it every <code>snapshot.interval</code> minutes from each login. After a restart, <code>restore</code> opens the previous one.</span><span data-lang="fr"><code>auto on</code> l'enregistre toutes les <code>snapshot.interval</code> minutes dès la connexion. Après un redémarrage, <code>restore</code> rouvre la précédente.</span></p>
+  <div class="callout warn"><p><span data-lang="en">Open tabs and documents inside an application stay its job: give them as <code>urls</code> or <code>files</code>, or use a macro.</span><span data-lang="fr">Les onglets et documents internes restent à l'application : les donner en <code>urls</code> ou <code>files</code>, ou utiliser une macro.</span></p></div>
+</section>
+
+<!-- 7 -->
+<section id="macros">
+  <h2><span data-lang="en">7. Macros</span><span data-lang="fr">7. Macros</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Step</span><span data-lang="fr">Étape</span></th><th scope="col"><span data-lang="en">Effect</span><span data-lang="fr">Effet</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>ctrl+l</code>, <code>enter</code>, <code>f5</code></td><td><span data-lang="en">Keys pressed together</span><span data-lang="fr">Touches pressées ensemble</span></td></tr>
+      <tr><td><code>text:...</code></td><td><span data-lang="en">Text typed</span><span data-lang="fr">Texte tapé</span></td></tr>
+      <tr><td><code>wait:500ms</code>, <code>wait:2s</code></td><td><span data-lang="en">Pause</span><span data-lang="fr">Pause</span></td></tr>
+      <tr><td><code>window:&lt;app or title&gt;</code></td><td><span data-lang="en">Wait for that window, type there</span><span data-lang="fr">Attendre cette fenêtre, y taper</span></td></tr>
+      <tr><td><code>run:&lt;command&gt;</code></td><td><span data-lang="en">Command of the shell</span><span data-lang="fr">Commande du shell</span></td></tr>
+      <tr><td><code>secret:&lt;name&gt;</code></td><td><span data-lang="en">Value read from the system keyring</span><span data-lang="fr">Valeur lue dans le trousseau</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout ok"><p><span data-lang="en">A macro stops when its window loses the focus. A secret is never written in a scene.</span><span data-lang="fr">Une macro s'arrête quand sa fenêtre perd le focus. Un secret n'est jamais écrit dans une scène.</span></p></div>
+<pre data-title="Secret"><code>secret-tool store --label=xscene xscene mail   # asks the value</code></pre>
+  <h3 id="recording"><span data-lang="en">7.1 Recording</span><span data-lang="fr">7.1 Enregistrement</span></h3>
+  <p><span data-lang="en">In a terminal, <code>record</code> relays a shell and <code>Ctrl+]</code> ends it. With <code>--global</code>, a window records the desktop.</span><span data-lang="fr">Dans un terminal, <code>record</code> relaie un shell et <code>Ctrl+]</code> l'arrête. Avec <code>--global</code>, une fenêtre enregistre le bureau.</span></p>
+  <p><span data-lang="en">The global recording ends with its Stop button or <code>record.stop_key</code>. The steps are reviewed before saving.</span><span data-lang="fr">L'enregistrement global s'arrête par son bouton Stop ou <code>record.stop_key</code>. Les étapes sont relues avant l'enregistrement.</span></p>
+  <div class="callout warn"><p><span data-lang="en">A password prompt becomes a <code>secret:</code> step, found by its wording: check the list before saving.</span><span data-lang="fr">Une demande de mot de passe devient une étape <code>secret:</code>, reconnue à son texte : vérifier la liste avant d'enregistrer.</span></p></div>
+  <div class="callout warn"><p><span data-lang="en">Wayland gives no global key capture: <code>--global</code> works on X11 and Windows only.</span><span data-lang="fr">Wayland ne permet pas de capturer les touches globalement : <code>--global</code> fonctionne sous X11 et Windows seulement.</span></p></div>
+</section>
+
+<!-- 8 -->
+<section id="startup">
+  <h2><span data-lang="en">8. Start-up and login</span><span data-lang="fr">8. Démarrage et connexion</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">System</span><span data-lang="fr">Système</span></th><th scope="col"><span data-lang="en">Entries</span><span data-lang="fr">Entrées</span></th><th scope="col"><span data-lang="en">Disable</span><span data-lang="fr">Désactivation</span></th></tr></thead>
+    <tbody>
+      <tr><td>Linux</td><td><span data-lang="en">XDG autostart folders</span><span data-lang="fr">Dossiers autostart XDG</span></td><td><span data-lang="en">Override in the folder of the user</span><span data-lang="fr">Surcharge dans le dossier de l'utilisateur</span></td></tr>
+      <tr><td>Windows</td><td><span data-lang="en"><code>Run</code> keys and Startup folders</span><span data-lang="fr">Clés <code>Run</code> et dossiers Startup</span></td><td><code>StartupApproved</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><span data-lang="en">Nothing is deleted: <code>startup enable &lt;name&gt;</code> puts one back, <code>startup restore</code> puts back all of them.</span><span data-lang="fr">Rien n'est supprimé : <code>startup enable &lt;nom&gt;</code> en remet une, <code>startup restore</code> les remet toutes.</span></p>
+  <p><span data-lang="en"><code>login on</code> closes the applications of <code>login.close</code> at each login, after a delay that <code>login cancel</code> stops.</span><span data-lang="fr"><code>login on</code> ferme les applications de <code>login.close</code> à chaque connexion, après un délai que <code>login cancel</code> arrête.</span></p>
+  <div class="callout"><p><span data-lang="en">Windows entries of every user need an administrator. Login rules never force a close.</span><span data-lang="fr">Sous Windows, les entrées communes à tous demandent un administrateur. Les règles de connexion ne forcent jamais.</span></p></div>
+</section>
+
+<!-- 9 -->
+<section id="support">
+  <h2><span data-lang="en">9. Desktops and terminals</span><span data-lang="fr">9. Bureaux et terminaux</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Desktop</span><span data-lang="fr">Bureau</span></th><th scope="col"><span data-lang="en">Windows reached through</span><span data-lang="fr">Fenêtres atteintes par</span></th></tr></thead>
+    <tbody>
+      <tr><td>GNOME</td><td><span data-lang="en">Shell extension of xscene</span><span data-lang="fr">Extension Shell de xscene</span></td></tr>
+      <tr><td>KDE</td><td>KWin / D-Bus</td></tr>
+      <tr><td>Hyprland, Sway</td><td><span data-lang="en">Their IPC</span><span data-lang="fr">Leur IPC</span></td></tr>
+      <tr><td>X11</td><td>EWMH</td></tr>
+      <tr><td>Windows</td><td><span data-lang="en">Win32; elevated windows refused</span><span data-lang="fr">Win32 ; fenêtres élevées refusées</span></td></tr>
+      <tr><td>macOS</td><td><span data-lang="en">Not a target</span><span data-lang="fr">Non visé</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Terminal</span><span data-lang="fr">Terminal</span></th><th scope="col"><span data-lang="en"><code>app</code> value</span><span data-lang="fr">Valeur de <code>app</code></span></th></tr></thead>
+    <tbody>
+      <tr><td>GNOME</td><td><code>ptyxis</code>, <code>gnome-terminal</code></td></tr>
+      <tr><td>KDE</td><td><code>konsole</code></td></tr>
+      <tr><td><span data-lang="en">Others</span><span data-lang="fr">Autres</span></td><td><code>kitty</code>, <code>wezterm</code>, <code>foot</code>, <code>alacritty</code></td></tr>
+      <tr><td>Windows Terminal</td><td><code>windows-terminal</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><span data-lang="en">With <code>tmux</code>, every terminal gets tabs, splits and a resumed session. Without it, one window per tab; splits are reported.</span><span data-lang="fr">Avec <code>tmux</code>, tout terminal a onglets, divisions et session reprise. Sans lui, une fenêtre par onglet ; les divisions sont signalées.</span></p>
+  <div class="callout"><p><span data-lang="en">On Wayland, macros type through <code>/dev/uinput</code>: see <code>xscene --doctor</code>.</span><span data-lang="fr">Sous Wayland, les macros tapent par <code>/dev/uinput</code> : voir <code>xscene --doctor</code>.</span></p></div>
+</section>
+
+<!-- 10 -->
+<section id="settings">
+  <h2><span data-lang="en">10. Settings and files</span><span data-lang="fr">10. Réglages et fichiers</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Key</span><span data-lang="fr">Clé</span></th><th scope="col"><span data-lang="en">Default</span><span data-lang="fr">Défaut</span></th><th scope="col"><span data-lang="en">Meaning</span><span data-lang="fr">Sens</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>terminal</code></td><td><span data-lang="en">by desktop</span><span data-lang="fr">selon le bureau</span></td><td><span data-lang="en">Terminal of the scenes without <code>app</code></span><span data-lang="fr">Terminal des scènes sans <code>app</code></span></td></tr>
+      <tr><td><code>theme</code></td><td><code>system</code></td><td><code>system</code>, <code>dark</code>, <code>light</code></td></tr>
+      <tr><td><code>keep</code>, <code>protect</code></td><td><span data-lang="en">empty</span><span data-lang="fr">vide</span></td><td><span data-lang="en">Never closed</span><span data-lang="fr">Jamais fermés</span></td></tr>
+      <tr><td><code>load.window_timeout</code></td><td>15 s</td><td><span data-lang="en">Wait for a window</span><span data-lang="fr">Attente d'une fenêtre</span></td></tr>
+      <tr><td><code>close.timeout</code></td><td>10 s</td><td><span data-lang="en">Time given to close</span><span data-lang="fr">Temps laissé pour fermer</span></td></tr>
+      <tr><td><code>snapshot.auto</code></td><td><span data-lang="en">off</span><span data-lang="fr">non</span></td><td><span data-lang="en">Automatic snapshot</span><span data-lang="fr">Capture automatique</span></td></tr>
+      <tr><td><code>snapshot.interval</code></td><td>5 min</td><td><span data-lang="en">Between two snapshots</span><span data-lang="fr">Entre deux captures</span></td></tr>
+      <tr><td><code>login.close</code></td><td><span data-lang="en">empty</span><span data-lang="fr">vide</span></td><td><span data-lang="en">Closed at login</span><span data-lang="fr">Fermées à la connexion</span></td></tr>
+      <tr><td><code>login.delay</code></td><td>15 s</td><td><span data-lang="en">Time to cancel</span><span data-lang="fr">Temps pour annuler</span></td></tr>
+      <tr><td><code>record.stop_key</code></td><td><code>ctrl+alt+end</code></td><td><span data-lang="en">Ends a global recording</span><span data-lang="fr">Arrête un enregistrement global</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Linux path</span><span data-lang="fr">Chemin Linux</span></th><th scope="col"><span data-lang="en">Content</span><span data-lang="fr">Contenu</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>~/.config/xscene/settings.toml</code></td><td><span data-lang="en">Settings</span><span data-lang="fr">Réglages</span></td></tr>
+      <tr><td><code>~/.config/xscene/scenes/</code></td><td><span data-lang="en">Scenes</span><span data-lang="fr">Scènes</span></td></tr>
+      <tr><td><code>~/.local/state/xscene/approved/</code></td><td><span data-lang="en">Approved copies</span><span data-lang="fr">Copies approuvées</span></td></tr>
+      <tr><td><code>~/.local/state/xscene/loaded/</code></td><td><span data-lang="en">What each load opened</span><span data-lang="fr">Ce que chaque chargement a ouvert</span></td></tr>
+      <tr><td><code>~/.local/state/xscene/session/</code></td><td><span data-lang="en">Automatic snapshot</span><span data-lang="fr">Capture automatique</span></td></tr>
+      <tr><td><code>~/.local/state/xscene/startup/</code></td><td><span data-lang="en">Disabled start-up entries</span><span data-lang="fr">Entrées de démarrage désactivées</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 11 -->
+<section id="development">
+  <h2><span data-lang="en">11. Development</span><span data-lang="fr">11. Développement</span></h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Folder</span><span data-lang="fr">Dossier</span></th><th scope="col"><span data-lang="en">Content</span><span data-lang="fr">Contenu</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>core/scene</code></td><td><span data-lang="en">Model, parser, store, trust</span><span data-lang="fr">Modèle, lecture, stockage, confiance</span></td></tr>
+      <tr><td><code>core/apply</code></td><td><span data-lang="en">Load, close, snapshot, session</span><span data-lang="fr">Chargement, fermeture, capture, session</span></td></tr>
+      <tr><td><code>core/app</code>, <code>core/terminal</code></td><td><span data-lang="en">Launch, window matching, terminal drivers, tmux</span><span data-lang="fr">Lancement, association des fenêtres, terminaux, tmux</span></td></tr>
+      <tr><td><code>core/macro</code>, <code>core/startup</code></td><td><span data-lang="en">Steps, replay, recording, start-up entries</span><span data-lang="fr">Étapes, rejeu, enregistrement, démarrage</span></td></tr>
+      <tr><td><code>core/system</code></td><td><span data-lang="en">Interfaces of the system, faked in the tests</span><span data-lang="fr">Interfaces du système, simulées dans les tests</span></td></tr>
+      <tr><td><code>platform</code></td><td><span data-lang="en">Adapters over libx</span><span data-lang="fr">Adaptateurs sur libx</span></td></tr>
+      <tr><td><code>ui/cli</code>, <code>ui/tty</code>, <code>ui/gui</code></td><td><span data-lang="en">Front-ends</span><span data-lang="fr">Interfaces</span></td></tr>
+      <tr><td><code>extension</code></td><td><span data-lang="en">GNOME Shell extension</span><span data-lang="fr">Extension GNOME Shell</span></td></tr>
+    </tbody>
+  </table></div>
+<pre data-title="Unit tests"><code>cmake -S . -B build -DBUILD_TESTS=ON
+cmake --build build --parallel $(nproc)
+ctest --test-dir build --output-on-failure</code></pre>
+  <p><span data-lang="en">The tests use fakes: no real window, application, registry or network. The rest is checked by hand (<code>docs/dev/MANUAL-TESTS.md</code>).</span><span data-lang="fr">Les tests utilisent des simulacres : aucune vraie fenêtre, application, base de registre ni réseau. Le reste se vérifie à la main (<code>docs/dev/MANUAL-TESTS.md</code>).</span></p>
+</section>
+
+<nav class="pager" aria-label="Pages">
+  <a class="next" href="graph.html"><span data-i18n>Next</span><b data-i18n>Graph</b></a>
+</nav>
+</main>
+</div>
+<footer class="site"><span data-lang="en"><span class="repo-name">xscene</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/xscene">repository</a> (<span class="repo-version">v1.1.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">xscene</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/xscene">dépôt</a> (<span class="repo-version">v1.1.0</span>, <span class="repo-license">MIT</span>)</span></footer>
+<script>
+// French texts of the page (English text -> French text), extend it with the page content
+window.DOC_FR = {
+  "Guide": "Guide",
+  "Technical": "Technique",
+  "Graph": "Graphe",
+  "GitHub repository": "Dépôt GitHub",
+  "Toggle theme": "Changer de thème",
+  "Contents": "Sommaire",
+  "Language": "Langue",
+  "Pages": "Pages",
+  "Copy": "Copier",
+  "Copied": "Copié",
+  "Select & copy": "Sélectionner et copier",
+  "Link to this section": "Lien vers cette section",
+  "Navigation": "Navigation",
+  "Open the navigation": "Ouvrir la navigation",
+  "User guide": "Guide utilisateur",
+  "Developer guide": "Guide développeur",
+  "Technical documentation": "Documentation technique",
+  "Previous": "Précédent",
+  "Next": "Suivant",
+  "Skip to the content": "Aller au contenu"
+};
+</script>
+<script>
+// Behaviour shared by the user's HTML pages (from html-doc): theme switch, optional EN / FR switch, copy buttons
+// on the code blocks, heading anchors, content tabs, mobile menu. Inlined in each page by scripts/new_page.py.
+
+// Language (only when the page has a .lang-switch): [data-i18n] elements and [data-i18n-<attr>] attributes are
+// translated with window.DOC_FR (English text -> French text), [data-lang] blocks are shown for their language only.
+(function () {
+  var root = document.documentElement;
+  var key = (root.getAttribute('data-storage-key') || 'page') + '-lang';
+  var FR = window.DOC_FR || {};
+  var listeners = [];
+  function tr(s) { return root.lang === 'fr' && Object.prototype.hasOwnProperty.call(FR, s) ? FR[s] : s; }
+  function apply() {
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      if (el.dataset.i18nEn === undefined) el.dataset.i18nEn = el.innerHTML.trim();
+      el.innerHTML = tr(el.dataset.i18nEn);
+    });
+    ['aria-label', 'title', 'placeholder'].forEach(function (attr) {
+      document.querySelectorAll('[data-i18n-' + attr + ']').forEach(function (el) {
+        var store = 'i18nEn' + attr.replace(/-(\w)/g, function (m, c) { return c.toUpperCase(); });
+        if (el.dataset[store] === undefined) el.dataset[store] = el.getAttribute(attr) || '';
+        el.setAttribute(attr, tr(el.dataset[store]));
+      });
+    });
+    document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.setLang === root.lang);
+      b.setAttribute('aria-pressed', b.dataset.setLang === root.lang ? 'true' : 'false');
+    });
+  }
+  function set(lang) {
+    root.lang = lang === 'fr' ? 'fr' : 'en';
+    try { localStorage.setItem(key, root.lang); } catch (e) { /* storage unavailable */ }
+    apply();
+    listeners.forEach(function (f) { f(root.lang); });
+  }
+  var saved = null;
+  if (document.querySelector('.lang-switch')) {
+    try { saved = localStorage.getItem(key); } catch (e) { /* storage unavailable */ }
+  }
+  // Choice carried by a link of the site (?lang=): pages opened from file:// don't share their storage
+  var askedLang = new URLSearchParams(location.search).get('lang');
+  if (askedLang === 'en' || askedLang === 'fr') { saved = askedLang; try { localStorage.setItem(key, askedLang); } catch (e) { /* storage unavailable */ } }
+  root.lang = saved === 'fr' ? 'fr' : (root.lang || 'en');
+  window.docI18n = { tr: tr, set: set, apply: apply, onChange: function (f) { listeners.push(f); }, lang: function () { return root.lang; } };
+  document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { set(b.dataset.setLang); });
+  });
+  apply();
+})();
+
+// Links between the pages of the site carry the language, theme and level (?lang=fr&theme=dark&level=technical):
+// the choice applies to every page, also from file:// where each page has its own storage
+(function () {
+  var root = document.documentElement;
+  function carry(e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank') return;
+    var href = a.getAttribute('href');
+    if (!/^[^:?#\/]+\.html(#.*)?$/.test(href) && !/^\.\/[^:?#\/]+\.html(#.*)?$/.test(href)) return; // pages of the same folder only
+    var u = new URL(a.href);
+    u.searchParams.set('lang', root.lang || 'en');
+    if (root.getAttribute('data-theme')) u.searchParams.set('theme', root.getAttribute('data-theme'));
+    if (root.getAttribute('data-level')) u.searchParams.set('level', root.getAttribute('data-level'));
+    a.href = u.href;
+  }
+  document.addEventListener('click', carry, true);
+  document.addEventListener('auxclick', carry, true);
+})();
+
+// Theme: sun / moon switch, choice saved, default = system preference
+(function () {
+  var root = document.documentElement;
+  var key = (root.getAttribute('data-storage-key') || 'page') + '-theme';
+  var btn = document.getElementById('themeToggle');
+  try { var saved = localStorage.getItem(key); if (saved) root.setAttribute('data-theme', saved); } catch (e) { /* storage unavailable */ }
+  var askedTheme = new URLSearchParams(location.search).get('theme'); // carried by a link of the site
+  if (askedTheme === 'dark' || askedTheme === 'light') { root.setAttribute('data-theme', askedTheme); try { localStorage.setItem(key, askedTheme); } catch (e) { /* storage unavailable */ } }
+  function isDark() {
+    return root.getAttribute('data-theme') === 'dark' ||
+      (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  }
+  if (!btn) return;
+  btn.setAttribute('aria-checked', isDark() ? 'true' : 'false');
+  btn.addEventListener('click', function () {
+    var next = isDark() ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    btn.setAttribute('aria-checked', next === 'dark' ? 'true' : 'false');
+    try { localStorage.setItem(key, next); } catch (e) { /* storage unavailable */ }
+    document.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+  });
+})();
+
+// Figures: an SVG is never drawn larger than its viewBox (its text would grow with the screen)
+document.querySelectorAll('figure svg[viewBox]').forEach(function (svg) {
+  var w = +svg.getAttribute('viewBox').split(/[\s,]+/)[2];
+  if (w && !svg.style.maxWidth) { svg.style.maxWidth = w + 'px'; svg.style.marginInline = 'auto'; }
+});
+
+// A drawing on a small screen: never under 72 % of its size (labels of 13 px stay readable), it scrolls in a box of its own, its caption stays.
+// Pages drawing their figures themselves are left alone (explain-doc: data-page="explain", protocol-doc: a min-width of their own)
+if (document.documentElement.getAttribute('data-page') !== 'explain') document.querySelectorAll('figure > svg[viewBox]').forEach(function (svg) {
+  var width = +svg.getAttribute('viewBox').split(/[\s,]+/)[2];
+  if (!(width > 400) || svg.style.minWidth) return;
+  var box = document.createElement('div');
+  box.className = 'figure-scroll';
+  svg.parentNode.insertBefore(box, svg);
+  box.appendChild(svg);
+  svg.style.minWidth = Math.round(width * 0.72) + 'px';
+  function mark() { // a block that scrolls is reached and scrolled with the keyboard
+    if (box.scrollWidth > box.clientWidth + 1) {
+      box.setAttribute('tabindex', '0');
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', svg.getAttribute('aria-label') || 'Figure');
+    } else ['tabindex', 'role', 'aria-label'].forEach(function (name) { box.removeAttribute(name); });
+  }
+  mark();
+  if ('ResizeObserver' in window) new ResizeObserver(mark).observe(box);
+  else window.addEventListener('resize', mark);
+});
+
+// Diagram links: an arrow is computed from the shapes it joins instead of typed coordinates, so it always touches
+// them. <path class="edge" data-from="a" data-to="b" marker-end="url(#arr)"/>: a / b = id of a rect, circle, ellipse
+// (or a <g> holding one). Options: data-from="a:right" (side: top, bottom, left, right), data-bend="0.2" (curve, +/-
+// fraction of the length), data-gap="2" (space before the shape). A label <text data-label-for="pathId"
+// data-offset="-8"> is placed on the middle of the path. Geometry is read from the attributes (works while hidden).
+window.docDiagram = (function () {
+  function translateOf(el, svg) {
+    var x = 0, y = 0;
+    for (var n = el; n && n !== svg; n = n.parentNode) {
+      var t = n.getAttribute && n.getAttribute('transform');
+      var m = t && t.match(/translate\(\s*(-?[\d.]+)[\s,]*(-?[\d.]+)?\s*\)/);
+      if (m) { x += +m[1]; y += +(m[2] || 0); }
+    }
+    return [x, y];
+  }
+  function shape(svg, id) {
+    var el = svg.querySelector('[id="' + id + '"]');
+    if (el && el.tagName.toLowerCase() === 'g') el = el.querySelector('rect, circle, ellipse');
+    if (!el) return null;
+    var o = translateOf(el, svg), num = function (a) { return +(el.getAttribute(a) || 0); };
+    var tag = el.tagName.toLowerCase();
+    if (tag === 'rect') return { kind: 'rect', x: num('x') + o[0], y: num('y') + o[1], w: num('width'), h: num('height') };
+    if (tag === 'circle') return { kind: 'ellipse', cx: num('cx') + o[0], cy: num('cy') + o[1], rx: num('r'), ry: num('r') };
+    return { kind: 'ellipse', cx: num('cx') + o[0], cy: num('cy') + o[1], rx: num('rx'), ry: num('ry') };
+  }
+  function center(s) { return s.kind === 'rect' ? [s.x + s.w / 2, s.y + s.h / 2] : [s.cx, s.cy]; }
+  function side(s, name) {
+    var c = center(s), hw = s.kind === 'rect' ? s.w / 2 : s.rx, hh = s.kind === 'rect' ? s.h / 2 : s.ry;
+    return { top: [c[0], c[1] - hh], bottom: [c[0], c[1] + hh], left: [c[0] - hw, c[1]], right: [c[0] + hw, c[1]] }[name];
+  }
+  // Point of the border of s in the direction of p, moved back by gap
+  function border(s, p, gap) {
+    var c = center(s), dx = p[0] - c[0], dy = p[1] - c[1], len = Math.hypot(dx, dy) || 1, k;
+    if (s.kind === 'rect') k = Math.min(dx ? (s.w / 2) / Math.abs(dx) : Infinity, dy ? (s.h / 2) / Math.abs(dy) : Infinity);
+    else k = 1 / Math.sqrt((dx * dx) / (s.rx * s.rx) + (dy * dy) / (s.ry * s.ry));
+    return [c[0] + dx * k + dx / len * gap, c[1] + dy * k + dy / len * gap];
+  }
+  // Point of the border of s for an arrow coming from / going to toward; off spreads several arrows of the same
+  // shape along its side (instead of all reaching the same point)
+  function end(s, spec, toward, gap, off) {
+    var name = spec.split(':')[1], p;
+    if (name) p = side(s, name);
+    else if (off && s.kind === 'rect') {
+        var c = center(s), dx = toward[0] - c[0], dy = toward[1] - c[1];
+        if (Math.abs(dy) * s.w >= Math.abs(dx) * s.h) p = [c[0] + off * s.w, c[1] + (dy < 0 ? -1 : 1) * s.h / 2];
+        else p = [c[0] + (dx < 0 ? -1 : 1) * s.w / 2, c[1] + off * s.h];
+    } else p = border(s, toward, 0);
+    var vx = toward[0] - p[0], vy = toward[1] - p[1], len = Math.hypot(vx, vy) || 1;
+    return [p[0] + vx / len * gap, p[1] + vy / len * gap];
+  }
+  // Slot (-0.3 .. 0.3 of the side) of each arrow end sharing a shape, ordered by where the other end is
+  function slots(items) {
+    var groups = {};
+    items.forEach(function (it) { if (!it.spec.split(':')[1]) (groups[it.id] = groups[it.id] || []).push(it); });
+    Object.keys(groups).forEach(function (id) {
+      var g = groups[id], s = g[0].shape, c = center(s);
+      if (g.length < 2) return;
+      g.forEach(function (it) {
+        var dx = it.toward[0] - c[0], dy = it.toward[1] - c[1];
+        it.vertical = s.kind === 'rect' && Math.abs(dy) * s.w >= Math.abs(dx) * s.h;
+        it.key = it.vertical ? dx : dy;
+      });
+      [true, false].forEach(function (v) {
+        var sub = g.filter(function (it) { return it.vertical === v; }).sort(function (a, b) { return a.key - b.key; });
+        if (sub.length > 1) sub.forEach(function (it, i) { it.off = ((i + 1) / (sub.length + 1) - 0.5) * 0.6; });
+      });
+    });
+  }
+  function layout(svg) {
+    var items = [], links = [];
+    svg.querySelectorAll('[data-from][data-to]').forEach(function (path) {
+      var fa = path.dataset.from, ta = path.dataset.to;
+      var a = shape(svg, fa.split(':')[0]), b = shape(svg, ta.split(':')[0]);
+      if (!a || !b) { console.warn('diagram link: unknown shape', fa, ta); return; }
+      var gap = +(path.dataset.gap || 2), bend = +(path.dataset.bend || 0);
+      var ca = fa.indexOf(':') > 0 ? side(a, fa.split(':')[1]) : center(a);
+      var cb = ta.indexOf(':') > 0 ? side(b, ta.split(':')[1]) : center(b);
+      var mx = (ca[0] + cb[0]) / 2, my = (ca[1] + cb[1]) / 2, len = Math.hypot(cb[0] - ca[0], cb[1] - ca[1]) || 1;
+      var ctrl = [mx - (cb[1] - ca[1]) / len * bend * len, my + (cb[0] - ca[0]) / len * bend * len];
+      var ea = { spec: fa, id: fa.split(':')[0], shape: a, toward: bend ? ctrl : cb, off: 0 };
+      var eb = { spec: ta, id: ta.split(':')[0], shape: b, toward: bend ? ctrl : ca, off: 0 };
+      items.push(ea, eb);
+      links.push({ path: path, gap: gap, bend: bend, ctrl: ctrl, ea: ea, eb: eb });
+    });
+    slots(items);
+    links.forEach(function (l) {
+      var path = l.path, gap = l.gap, bend = l.bend, ctrl = l.ctrl;
+      var p1 = end(l.ea.shape, l.ea.spec, l.ea.toward, gap, l.ea.off), p2 = end(l.eb.shape, l.eb.spec, l.eb.toward, gap, l.eb.off);
+      var f = function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); };
+      path.setAttribute('d', bend ? 'M' + f(p1) + ' Q' + f(ctrl) + ' ' + f(p2) : 'M' + f(p1) + ' L' + f(p2));
+      var mid = bend ? [(p1[0] + 2 * ctrl[0] + p2[0]) / 4, (p1[1] + 2 * ctrl[1] + p2[1]) / 4] : [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      if (path.id) svg.querySelectorAll('[data-label-for="' + path.id + '"]').forEach(function (t) {
+        var off = +(t.dataset.offset || -8), dx = p2[0] - p1[0], dy = p2[1] - p1[1], l = Math.hypot(dx, dy) || 1;
+        var nx = -dy / l, ny = dx / l;
+        if (ny > 0) { nx = -nx; ny = -ny; } // a negative offset is always above the path
+        t.setAttribute('x', (mid[0] - nx * off).toFixed(1));
+        t.setAttribute('y', (mid[1] - ny * off).toFixed(1));
+        if (!t.getAttribute('text-anchor')) t.setAttribute('text-anchor', 'middle');
+      });
+    });
+  }
+  document.querySelectorAll('svg').forEach(layout);
+  return { layout: layout };
+})();
+
+// Tables: each one in a box of its own (it scrolls there, never the page); a short cell stays on one line next to a long sentence
+// (never a word per line) as long as the table fits, a word too long for any column may break. Measured again when its box changes
+// (the width of the screen, a tab or a <details> opened) and with the language.
+window.docTables = (function () {
+  var LIMITS = [40, 28, 20, 14], WORD_KEPT = 32, CELLS_MAX = 3000;
+  var tables = [];
+  function crushed(item) { // a cell of three words or more, one word per line
+    if (item.size === Infinity) return false;
+    var words = (item.cell.innerText || '').trim().split(/\s+/).length;
+    if (words < 3 || item.cell.offsetWidth >= 150) return false; // wider: long names, one a line, nothing to pair them
+    var range = document.createRange(), lines = 0, last = -1e9;
+    range.selectNodeContents(item.cell);
+    Array.prototype.slice.call(range.getClientRects()).sort(function (a, b) { return a.top - b.top; }).forEach(function (rect) {
+      var middle = (rect.top + rect.bottom) / 2;
+      if (middle - last > Math.max(4, rect.height * 0.6)) { lines++; last = middle; }
+    });
+    return lines >= words || (lines >= 10 && words / lines < 3); // or a sentence squeezed: better a table that scrolls
+  }
+  function fit(table) {
+    var box = table.closest('.table-wrap');
+    if (!box || !box.clientWidth) return; // hidden: done when it is shown
+    var cells = table.querySelectorAll('th, td');
+    if (cells.length > CELLS_MAX) return;
+    var items = [];
+    cells.forEach(function (cell) {
+      var blocks = cell.querySelector('p, ul, ol, pre, table, div, dl, blockquote');
+      var text = (cell.innerText || '').trim();
+      var longest = text.split(/\s+/).reduce(function (most, word) { return Math.max(most, word.length); }, 0);
+      cell.style.overflowWrap = longest > WORD_KEPT ? 'anywhere' : '';
+      cell.style.minWidth = longest > WORD_KEPT ? '18ch' : ''; // broken where it must, not four letters a line
+      items.push({ cell: cell, size: blocks || text.indexOf('\n') >= 0 ? Infinity : text.length });
+    });
+    var keep = function (limit) { items.forEach(function (item) { item.cell.style.whiteSpace = item.size <= limit ? 'nowrap' : ''; }); };
+    var fits = false;
+    for (var at = 0; at < LIMITS.length && !fits; at++) {
+      keep(LIMITS[at]);
+      fits = table.offsetWidth <= box.clientWidth + 1 && !items.some(crushed); // three words on three lines is not fitting
+    }
+    if (!fits) { // it scrolls whatever is done: its short cells on one line, its sentences with some width
+      keep(LIMITS[1]);
+      items.forEach(function (item) { if (item.size > LIMITS[1]) item.cell.style.minWidth = '16em'; });
+    }
+    var scrolls = box.scrollWidth > box.clientWidth + 1;
+    if (scrolls && !box.hasAttribute('tabindex')) { // reached and scrolled with the keyboard
+      box.setAttribute('tabindex', '0');
+      box.setAttribute('role', 'region');
+      if (!box.getAttribute('aria-label')) box.setAttribute('aria-label', (table.caption && table.caption.textContent.trim()) || 'Table');
+    }
+  }
+  function fitAll() { tables.forEach(fit); }
+  function watch(table) {
+    if (table.closest('pre, svg, .no-fit')) return;
+    var box = table.closest('.table-wrap');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'table-wrap';
+      table.parentNode.insertBefore(box, table);
+      box.appendChild(table);
+    }
+    tables.push(table);
+    if ('ResizeObserver' in window) {
+      var width = -1;
+      new ResizeObserver(function () {
+        if (box.clientWidth === width) return;
+        width = box.clientWidth;
+        fit(table);
+      }).observe(box);
+    }
+  }
+  document.querySelectorAll('main table').forEach(watch);
+  fitAll();
+  if (!('ResizeObserver' in window)) window.addEventListener('resize', fitAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAll);
+  if (window.docI18n) window.docI18n.onChange(fitAll);
+  return { fit: fitAll, watch: function (table) { watch(table); fit(table); } };
+})();
+
+// Sidebar (mobile) + visible section, copy buttons, heading anchors, content tabs
+(function () {
+  var tr = function (s) { return window.docI18n ? window.docI18n.tr(s) : s; };
+  var menu = document.getElementById('menuBtn'), side = document.getElementById('sidebar');
+  if (menu && side) {
+    menu.addEventListener('click', function () { side.classList.toggle('open'); });
+    side.addEventListener('click', function (e) { if (e.target.closest('a')) side.classList.remove('open'); }); // a tapped entry closes the menu
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') side.classList.remove('open'); });
+    document.addEventListener('click', function (e) { if (!side.contains(e.target) && !menu.contains(e.target)) side.classList.remove('open'); });
+  }
+  var links = document.querySelectorAll('.sidebar a[href^="#"]');
+  if (links.length && 'IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id); });
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { observer.observe(s); });
+  }
+  document.querySelectorAll('main pre').forEach(function (pre) {
+    if (pre.dataset.nocopy !== undefined) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = tr('Copy');
+    b.addEventListener('click', function () {
+      var code = pre.querySelector('code') || pre;
+      var done = function () { b.textContent = tr('Copied'); setTimeout(function () { b.textContent = tr('Copy'); }, 1400); };
+      if (navigator.clipboard) navigator.clipboard.writeText(code.innerText).then(done, function () { b.textContent = tr('Select & copy'); });
+      else b.textContent = tr('Select & copy');
+    });
+    pre.appendChild(b);
+  });
+  document.querySelectorAll('main h2[id], main h3[id], main section[id] > h2').forEach(function (h) {
+    var id = h.id || h.parentElement.id;
+    if (!id || h.querySelector('.anchor')) return;
+    var a = document.createElement('a');
+    a.className = 'anchor'; a.href = '#' + id; a.textContent = '#';
+    a.setAttribute('aria-label', tr('Link to this section'));
+    h.appendChild(a);
+  });
+  document.querySelectorAll('.ctabs').forEach(function (bar) {
+    var group = bar.dataset.tabs;
+    var buttons = bar.querySelectorAll('button');
+    var panels = document.querySelectorAll('.ctab-panel[data-tabs="' + group + '"]');
+    function show(name) {
+      buttons.forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
+      panels.forEach(function (p) { p.classList.toggle('active', p.dataset.tab === name); });
+    }
+    buttons.forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
+    if (buttons.length) show(buttons[0].dataset.tab);
+  });
+  if (window.docI18n) window.docI18n.onChange(function () {
+    document.querySelectorAll('main pre .copy').forEach(function (b) { b.textContent = tr('Copy'); });
+    document.querySelectorAll('.anchor').forEach(function (a) { a.setAttribute('aria-label', tr('Link to this section')); });
+  });
+})();
+</script>
+<script>
+</script>
+<script>
+// Project data from the linked GitHub repository (<html data-repo="owner/repo">): name, latest version, license and
+// URL are fetched (cached 1 h) and replace the written values in .repo-name / .repo-version / .repo-license /
+// .repo-link and in the page title. Offline, private repository or API limit: the written values stay.
+(function () {
+  var root = document.documentElement, repo = root.getAttribute('data-repo') || '';
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return;
+  var key = (root.getAttribute('data-storage-key') || 'doc') + '-repo', TTL = 3600 * 1000;
+  function apply(info) {
+    if (!info) return;
+    var oldName = (document.querySelector('.repo-name') || {}).textContent;
+    if (info.name) document.querySelectorAll('.repo-name').forEach(function (e) { e.textContent = info.name; });
+    if (info.version) document.querySelectorAll('.repo-version').forEach(function (e) { e.textContent = info.version; });
+    if (info.license) document.querySelectorAll('.repo-license').forEach(function (e) { e.textContent = info.license; });
+    if (info.url) document.querySelectorAll('a.repo-link').forEach(function (e) { e.href = info.url; });
+    if (info.name && oldName && document.title.indexOf(oldName) === 0) document.title = info.name + document.title.slice(oldName.length);
+  }
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* storage unavailable */ }
+  if (cached && cached.repo === repo) apply(cached);
+  // A language change rewrites the translated texts from their original: apply the fetched data again
+  if (window.docI18n) window.docI18n.onChange(function () { var c = null; try { c = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* storage unavailable */ } apply(window.docRepoInfo || c); });
+  if (cached && cached.repo === repo && Date.now() - cached.time < TTL) return;
+  var api = 'https://api.github.com/repos/' + repo;
+  var get = function (u) { return fetch(u, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+  get(api).then(function (r) {
+    var info = { repo: repo, time: Date.now(), name: r.name, url: r.html_url, license: r.license && r.license.spdx_id && r.license.spdx_id !== 'NOASSERTION' ? r.license.spdx_id : '' };
+    return get(api + '/releases/latest').then(function (rel) { info.version = rel.tag_name; return info; })
+      .catch(function () { return get(api + '/tags?per_page=1').then(function (tags) { if (tags[0]) info.version = tags[0].name; return info; }); })
+      .catch(function () { return info; });
+  }).then(function (info) {
+    window.docRepoInfo = info;
+    apply(info);
+    try { localStorage.setItem(key, JSON.stringify(info)); } catch (e) { /* storage unavailable */ }
+  }).catch(function () { /* keep the written values */ });
+})();
+</script>
+<script>
+// Hide the tabs of the pages that don't exist, and the whole bar when a single page remains
+// (online: HEAD request; file://: the page is loaded as a hidden script, a missing file fails to load)
+(function () {
+  var nav = document.querySelector('nav.tabs');
+  if (!nav) return;
+  function showCurrent() { // a narrow bar scrolls its tabs: the current one in sight
+    var current = nav.querySelector('a.current');
+    if (current) nav.scrollLeft = current.offsetLeft - nav.offsetLeft;
+  }
+  function done(a, ok) {
+    if (!ok) a.remove();
+    if (nav.querySelectorAll('a').length < 2) nav.hidden = true;
+    showCurrent();
+  }
+  nav.querySelectorAll('a:not(.current)').forEach(function (a) {
+    if (/^https?:$/.test(location.protocol)) {
+      fetch(a.href, { method: 'HEAD' }).then(function (r) { done(a, r.ok); }).catch(function () {});
+      return;
+    }
+    var s = document.createElement('script');
+    var mute = function (e) { if (e.filename === s.src) { e.preventDefault(); e.stopImmediatePropagation(); } }; // an HTML page is not JS
+    window.addEventListener('error', mute, true);
+    s.src = a.href;
+    s.onload = function () { window.removeEventListener('error', mute, true); s.remove(); done(a, true); };
+    s.onerror = function () { window.removeEventListener('error', mute, true); s.remove(); done(a, false); };
+    document.head.appendChild(s);
+  });
+  if (nav.querySelectorAll('a').length < 2) nav.hidden = true;
+  showCurrent();
+})();
+</script>
+</body>
+</html>
