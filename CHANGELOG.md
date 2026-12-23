@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0]
+
+### Added
+- `close_others` and `keep` in a scene: the other apps are asked to close, with a progress view; `Force` only on your answer
+- `close <scene>`: close what the scene opened; `c` and `f` in the terminal interface
+- Automatic snapshot of the session: `auto <on|off>`, `watch`, or `--gui --background` in the tray
+- `restore`: open again what was there before the last restart, offered by the terminal interface and the window
+
+---
+
 ## [0.2.0]
 
 ### Added

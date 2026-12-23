@@ -17,6 +17,8 @@ Saves a working setup (terminals, apps, windows, macros) and brings it back.
 - **Terminals:** folders, commands, tabs, splits and tmux sessions.
 - **Apps:** files and URLs, window on its workspace and place.
 - **Snapshot:** what is open now becomes a scene.
+- **Clean-up:** other apps asked to close, killed only on your answer.
+- **Restart:** the automatic snapshot is offered again.
 - **Window and tray:** the same scenes, without a terminal (Qt).
 - **Safe:** a scene from elsewhere is shown and approved before it runs.
 
@@ -82,7 +84,10 @@ xscene new work              # a starting scene
 xscene edit work             # change it in $EDITOR
 xscene load work --dry-run   # only say what would be done
 xscene load work             # open its terminals and apps
+xscene close work            # close what it opened, asked first
 xscene snapshot now          # save what is open as a scene
+xscene auto on               # save it regularly, from each login
+xscene restore               # reopen what was there before the restart
 xscene list                  # the scenes
 xscene                       # the list, in the terminal
 xscene --gui                 # the window and its tray icon
@@ -95,10 +100,13 @@ xscene --doctor              # what of this computer is usable
 | `remove <scene>` | delete it, asked first |
 | `import <file>` | add a scene from elsewhere |
 | `trust <scene>` | show and approve a changed scene |
+| `watch` | the automatic snapshot, until stopped |
 
 A scene, in `~/.config/xscene/scenes/work.toml`:
 ```toml
 name = "work"
+close_others = true        # other apps are asked to close
+keep = ["music-player"]
 
 [[terminal]]
 cwd = "~/projects/app"
@@ -112,7 +120,10 @@ workspace = 2
 ```
 
 > [!NOTE]
-> Placing windows and snapshots need GNOME, KDE or Hyprland.
+> Placing, closing other apps and snapshots need GNOME, KDE or Hyprland.
+
+> [!IMPORTANT]
+> A forced close loses unsaved work. No option forces without asking.
 
 On GNOME, enable the extension installed with `xscene`, after a new login:
 ```bash

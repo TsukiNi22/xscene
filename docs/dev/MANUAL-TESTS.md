@@ -29,3 +29,14 @@ What the unit tests cannot reach: the real desktop, terminals and programs.
 14. `xscene --gui`: load, snapshot, new, edit, import, delete; an unapproved scene shows its lines first.
 15. Close the window with a tray: it stays in the tray, a load from there notifies. Without a tray, it quits.
 16. A second `xscene --gui` says it is already open. Light and dark both readable.
+
+## Closing apps
+17. A scene with `close_others = true`, an unsaved editor open: asked first, the others close, the editor is listed.
+18. `Cancel`: the editor stays. `Force`: it is killed.
+19. The desktop shell, a `keep` app, xcluster and the terminal running `xscene` are never listed.
+20. From inside tmux: `close_others` does not list the terminal that holds the session.
+
+## Automatic snapshot
+21. `xscene auto on`, log out and in: one `xscene` runs in the background.
+22. Restart the computer, open `xscene`: the earlier session is offered once, `No` is not asked again.
+23. `xscene auto off`: nothing of `xscene` starts at the next login.

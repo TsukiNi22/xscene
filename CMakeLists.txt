@@ -3,7 +3,7 @@ set(TARGET xscene)
 if(NOT CMAKE_TOOLCHAIN_FILE AND NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++)
 endif()
-project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.3.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -93,6 +93,9 @@ set(SRC_SHARED
     src/xscene/core/apply/Loader.cpp
     src/xscene/core/apply/Protected.cpp
     src/xscene/core/apply/Snapshot.cpp
+    src/xscene/core/apply/Closer.cpp
+    src/xscene/core/apply/Record.cpp
+    src/xscene/core/apply/Session.cpp
 
     ## Core (sub-part: settings)
     src/xscene/core/settings/Settings.cpp
@@ -119,6 +122,7 @@ if(XSCENE_GUI)
         src/xscene/ui/gui/texts.cpp
         src/xscene/ui/gui/review.cpp
         src/xscene/ui/gui/MainWindow.cpp
+        src/xscene/ui/gui/ClosingDialog.cpp
         src/xscene/ui/gui/run.cpp
     )
 endif()
