@@ -49,7 +49,7 @@ TEST(Resolve, ADesktopEntryGivesItsCommandAndItsNames)
 
     EXPECT_TRUE(plan.error.empty());
     ASSERT_EQ(plan.launches.size(), 1U);
-    EXPECT_EQ(plan.launches[0].argv, (std::vector<std::string>{"editor", "/home/nobody/notes.txt", "--new-window"}));
+    EXPECT_EQ(plan.launches[0].argv, (std::vector<std::string>{"editor", xscene::testing::native("/home/nobody/notes.txt"), "--new-window"}));
     EXPECT_EQ(plan.launches[0].folder, "/home/nobody");
     EXPECT_EQ(plan.names, (std::vector<std::string>{"org.test.Editor", "Wm", "editor"}));
 }
@@ -65,7 +65,7 @@ TEST(Resolve, AProgramWithoutEntry)
     const xscene::app::AppPlan plan = xscene::app::plan_app(app, xscene::app::AppCatalog({}), launcher, "/home/nobody");
 
     EXPECT_EQ(plan.launches.at(0).argv, std::vector<std::string>{"htop"});
-    EXPECT_EQ(plan.launches.at(0).folder, "/srv");
+    EXPECT_EQ(plan.launches.at(0).folder, xscene::testing::native("/srv"));
 }
 
 TEST(Resolve, AWrapperIsNotTheNameOfTheWindow)

@@ -38,6 +38,12 @@ File Description:
 namespace xscene::testing { // namespace start
 
 //----------------------------------------------------------------//
+/* FUNCTION */
+
+// A resolved path is written as this system does: with backslashes on Windows
+_nodiscard inline std::string native(std::filesystem::path path) {return path.make_preferred().string();}
+
+//----------------------------------------------------------------//
 /* CLASS */
 
 // Records what would be run; the hooks play the part of the programs

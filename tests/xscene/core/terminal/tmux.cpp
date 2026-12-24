@@ -74,7 +74,7 @@ TEST(Tmux, TabsSplitsAndLinesAreCreatedInOrder)
     }));
     // The line is typed literally, in the pane it belongs to
     EXPECT_EQ(launcher.ran[1].argv, (std::vector<std::string>{"tmux", "send-keys", "-t", "%0", "-l", "--", "make"}));
-    EXPECT_EQ(launcher.ran[3].argv, (std::vector<std::string>{"tmux", "split-window", "-t", "%0", "-v", "-c", "/w/src", "-P", "-F", "#{pane_id}"}));
+    EXPECT_EQ(launcher.ran[3].argv, (std::vector<std::string>{"tmux", "split-window", "-t", "%0", "-v", "-c", xscene::testing::native("/w/src"), "-P", "-F", "#{pane_id}"}));
 }
 
 TEST(Tmux, AHalfMadeSessionIsRemoved)
