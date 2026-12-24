@@ -67,7 +67,7 @@ std::optional<xscene::app::DesktopEntry> xscene::app::AppCatalog::find(std::stri
 {
     if (id.ends_with(".desktop")) id.remove_suffix(8);
     // A path is a program, not an id
-    if (id.empty() || id.contains('/') || id.contains('\\')) return std::nullopt;
+    if (id.empty() || id.find_first_of("/\\") != std::string_view::npos) return std::nullopt;
 
     for (const std::filesystem::path& folder: this->_folders) {
         std::optional<xscene::app::DesktopEntry> entry = this->read_(folder / (std::string(id) + ".desktop"));

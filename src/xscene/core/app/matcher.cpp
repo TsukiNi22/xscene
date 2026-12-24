@@ -56,7 +56,7 @@ std::optional<xscene::system::Window> xscene::app::find_window(const std::vector
     }
     for (const xscene::system::Window& window: windows) {
         if (taken.contains(window.id) || !xscene::app::same_app(window.app, criteria.names)) continue;
-        if (criteria.title.empty() || window.title.contains(criteria.title)) return window;
+        if (criteria.title.empty() || window.title.find(criteria.title) != std::string::npos) return window;
         if (!named.has_value()) named = window;
     }
     return named;

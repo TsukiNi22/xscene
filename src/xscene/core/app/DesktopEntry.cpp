@@ -95,7 +95,7 @@ std::vector<std::string> xscene::app::split_exec(std::string_view exec)
         const char c = exec[i];
         if (quoted) {
             if (c == '"') quoted = false;
-            else if (c == '\\' && i + 1 < exec.size() && std::string_view("\"`$\\").contains(exec[i + 1])) argument += exec[++i];
+            else if (c == '\\' && i + 1 < exec.size() && std::string_view("\"`$\\").find(exec[i + 1]) != std::string_view::npos) argument += exec[++i];
             else argument += c;
         } else if (c == '"') {
             quoted = true;
@@ -153,7 +153,7 @@ std::vector<std::vector<std::string>> xscene::app::exec_commands(const xscene::a
 
     if (arguments.empty()) return commands;
     for (const std::string& argument: arguments) {
-        if (argument.contains("%f") || argument.contains("%u")) single = true;
+        if (argument.find("%f") != std::string::npos || argument.find("%u") != std::string::npos) single = true;
         if (argument == "%F" || argument == "%U") list = true;
     }
 

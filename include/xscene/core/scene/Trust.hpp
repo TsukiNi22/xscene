@@ -42,7 +42,6 @@ class Trust {
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::filesystem::path file(const std::string& name) const; // of the approved copy
-        _nodiscard std::filesystem::path file(const std::string& name) const; // of the approved copy
         _nodiscard bool approved(const std::string& name, const std::string& content) const;
         void approve(const std::string& name, const std::string& content) const;
         void forget(const std::string& name) const;

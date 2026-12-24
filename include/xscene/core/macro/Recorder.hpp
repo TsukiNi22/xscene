@@ -49,7 +49,7 @@ class Recorder {
         std::string _text; // typed, not a step yet
         std::string _window; // of the last "window:" step
         std::size_t _secrets = 0;
-        bool _hidden = false; // what is typed is a secret
+        bool _concealed = false; // what is typed is a secret
         bool _typed = false; // something of this secret was typed
 
         // ---------- Pre-Function -------- //
@@ -67,7 +67,7 @@ class Recorder {
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard inline bool concealing(void) const  {return this->_hidden;};
+        _nodiscard inline bool concealing(void) const  {return this->_concealed;};
         _nodiscard inline std::size_t size(void) const {return this->_steps.size() + (this->_text.empty() ? 0 : 1);};
 
         // ---------- Constructor --------- //
