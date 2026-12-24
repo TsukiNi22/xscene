@@ -99,7 +99,7 @@ endif()
 add_executable(${TARGET} ${SRC})
 target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(${TARGET} PRIVATE
-    ${PROJECT_NAME}_core
+    ${PROJECT_NAME}_front
     x::testkit
     x::testkit_desktop
     GTest::gtest

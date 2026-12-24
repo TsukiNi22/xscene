@@ -65,9 +65,6 @@ set(SRC
 )
 
 set(SRC_SHARED
-    ## App
-    src/xscene/app/Xscene.cpp
-
     ## Core (sub-part: scene)
     src/xscene/core/scene/SceneParser.cpp
     src/xscene/core/scene/SceneStore.cpp
@@ -116,6 +113,12 @@ set(SRC_SHARED
     src/xscene/platform/SystemLauncher.cpp
     src/xscene/platform/KeyboardAdapter.cpp
     src/xscene/platform/CaptureAdapter.cpp
+)
+
+# The front-ends and the program that composes them
+set(SRC_FRONT
+    ## App
+    src/xscene/app/Xscene.cpp
 
     ## Ui (sub-part: cli)
     src/xscene/ui/cli/request.cpp
@@ -128,7 +131,7 @@ set(SRC_SHARED
 
 # Ui (sub-part: gui)
 if(XSCENE_GUI)
-    list(APPEND SRC_SHARED
+    list(APPEND SRC_FRONT
         src/xscene/ui/gui/texts.cpp
         src/xscene/ui/gui/review.cpp
         src/xscene/ui/gui/MainWindow.cpp
@@ -153,6 +156,7 @@ else()
 endif()
 
 add_library(${TARGET}_core STATIC ${SRC_SHARED})
+add_library(${TARGET}_front STATIC ${SRC_FRONT})
 add_executable(${TARGET} ${SRC})
 if(WIN32)
     enable_language(RC)
@@ -187,11 +191,12 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::term
     x::desktop
 )
+target_link_libraries(${TARGET}_front PUBLIC ${TARGET}_core)
 if(XSCENE_GUI)
-    target_link_libraries(${TARGET}_core PUBLIC x::ui)
-    target_compile_definitions(${TARGET}_core PUBLIC XSCENE_GUI)
+    target_link_libraries(${TARGET}_front PUBLIC x::ui)
+    target_compile_definitions(${TARGET}_front PUBLIC XSCENE_GUI)
 endif()
-target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
+target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
 if(MINGW)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++) # Qt stays in its dll, shipped next to the .exe
 endif()
@@ -201,6 +206,7 @@ endif()
 # =========================
 include(${libx_CMAKE_DIR}/XBuildTypes.cmake)
 x_build_types(${TARGET}_core)
+x_build_types(${TARGET}_front)
 x_build_types(${TARGET})
 
 # =========================
