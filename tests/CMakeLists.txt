@@ -102,6 +102,7 @@ target_link_libraries(${TARGET} PRIVATE
     ${PROJECT_NAME}_front
     x::testkit
     x::testkit_desktop
+    x::testkit_term
     GTest::gtest
     GTest::gtest_main
 )

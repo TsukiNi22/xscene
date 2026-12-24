@@ -25,9 +25,9 @@ File Description:
 #include <utils/utils.hpp>
 #include "xscene/platform/SystemProcesses.hpp"
 #include <x/app/system.hpp>
-#include <tlhelp32.h>
 #include <filesystem>
 #include <windows.h>
+#include <tlhelp32.h> // needs windows.h first
 #include <utility>
 #include <string>
 #include <vector>

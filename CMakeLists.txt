@@ -33,7 +33,7 @@ if(XSCENE_GUI)
     list(APPEND X_COMPONENTS ui) # Qt theme, widgets and tray
 endif()
 if(BUILD_TESTS)
-    list(APPEND X_COMPONENTS testkit testkit_desktop) # fakes of the tests
+    list(APPEND X_COMPONENTS testkit testkit_desktop testkit_term) # fakes of the tests
 endif()
 find_package(libx 0.7 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
 
