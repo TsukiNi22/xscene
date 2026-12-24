@@ -27,9 +27,10 @@ jobs:
       mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw64-libx-db
 
   # The zip and the setup.exe: the programs and every dll they load (scripts/bundle_windows.sh)
+  # [windows] in the commit message runs this job and its test on Windows alone, nothing is published
   windows-setup:
     needs: [decide, tests]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
