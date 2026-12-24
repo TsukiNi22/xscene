@@ -26,7 +26,8 @@ File Description:
 #include "xscene/platform/SystemProcesses.hpp"
 #include <x/app/system.hpp>
 #include <filesystem>
-#include <windows.h>
+#include <windows.h> // before what needs it
+
 #include <tlhelp32.h> // needs windows.h first
 #include <utility>
 #include <string>

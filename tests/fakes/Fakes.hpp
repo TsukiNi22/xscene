@@ -41,7 +41,7 @@ namespace xscene::testing { // namespace start
 /* FUNCTION */
 
 // A resolved path is written as this system does: with backslashes on Windows
-_nodiscard inline std::string native(std::filesystem::path path) {return path.make_preferred().string();}
+_nodiscard inline std::string native(std::filesystem::path path) {return path.make_preferred().string();};
 
 //----------------------------------------------------------------//
 /* CLASS */
