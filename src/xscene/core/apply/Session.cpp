@@ -57,7 +57,7 @@ _nodiscard std::optional<xscene::scene::Scene> xscene::apply::Session::previous(
     return this->_store.load(PREVIOUS);
 }
 
-void xscene::apply::Session::dismiss(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void xscene::apply::Session::dismiss(void) const // xstyle: ignore CPP-SINGLE-STATEMENT - uses the file names of this .cpp
 {
     if (this->_store.contains(PREVIOUS)) x::app::write_file(this->_folder / DISMISSED, "");
 }
@@ -68,7 +68,7 @@ _nodiscard bool xscene::apply::Session::dismissed(void) const
     return std::filesystem::is_regular_file(this->_folder / DISMISSED, error);
 }
 
-void xscene::apply::Session::forget(void) const // xstyle: ignore CPP-SINGLE-STATEMENT
+void xscene::apply::Session::forget(void) const // xstyle: ignore CPP-SINGLE-STATEMENT - uses the file names of this .cpp
 {
     (void)this->_store.remove(PREVIOUS);
 }

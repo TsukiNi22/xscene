@@ -31,7 +31,7 @@ static bool has_line(const std::vector<std::string>& lines, const std::string& p
 
 TEST(Describe, ControlCharactersAreShown)
 {
-    EXPECT_EQ(xscene::scene::printable("a\x1b[2Jb\n"), "a\\x1b[2Jb\\x0a"); // xstyle: ignore LU-ANSI
+    EXPECT_EQ(xscene::scene::printable("a\x1b[2Jb\n"), "a\\x1b[2Jb\\x0a"); // xstyle: ignore LU-ANSI - test data: the sequence itself is checked
     EXPECT_EQ(xscene::scene::printable("caf\xc3\xa9"), "caf\xc3\xa9");
 }
 
@@ -60,7 +60,7 @@ TEST(Describe, AHiddenEscapeInACommandCannotChangeTheScreen)
     xscene::scene::Scene scene;
     xscene::scene::Terminal terminal;
 
-    terminal.main.pane.run = {"evil\r\x1b[Kecho ok"}; // xstyle: ignore LU-ANSI
+    terminal.main.pane.run = {"evil\r\x1b[Kecho ok"}; // xstyle: ignore LU-ANSI - test data: the sequence itself is checked
     scene.terminals.push_back(terminal);
     for (const std::string& line: xscene::scene::describe_scene(scene)) {
         EXPECT_EQ(line.find('\x1b'), std::string::npos);

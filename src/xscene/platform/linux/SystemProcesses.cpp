@@ -108,12 +108,12 @@ std::string xscene::platform::SystemProcesses::boot(void) const
 }
 
 // A pid of 0 or below would reach a whole group of processes
-bool xscene::platform::SystemProcesses::terminate(const long long pid) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool xscene::platform::SystemProcesses::terminate(const long long pid) // xstyle: ignore CPP-SINGLE-STATEMENT - signals stay out of the header
 {
     return pid > 1 && ::kill(static_cast<pid_t>(pid), SIGTERM) == 0;
 }
 
-bool xscene::platform::SystemProcesses::kill(const long long pid) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool xscene::platform::SystemProcesses::kill(const long long pid) // xstyle: ignore CPP-SINGLE-STATEMENT - signals stay out of the header
 {
     return pid > 1 && ::kill(static_cast<pid_t>(pid), SIGKILL) == 0;
 }
