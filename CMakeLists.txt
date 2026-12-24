@@ -154,6 +154,11 @@ endif()
 
 add_library(${TARGET}_core STATIC ${SRC_SHARED})
 add_executable(${TARGET} ${SRC})
+if(WIN32)
+    enable_language(RC)
+    configure_file(cmake/windows/xscene.rc.in xscene.rc @ONLY) # icon, manifest (UTF-8), version
+    target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xscene.rc)
+endif()
 
 # =========================
 # Special Targets
@@ -188,7 +193,7 @@ if(XSCENE_GUI)
 endif()
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 if(MINGW)
-    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++ -static)
+    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++) # Qt stays in its dll, shipped next to the .exe
 endif()
 
 # =========================
