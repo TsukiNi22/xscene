@@ -141,6 +141,22 @@ TEST(Player, ASecretComesFromTheKeyringAndIsNeverShown)
     EXPECT_EQ(bench.keyboard.typed.size(), 1U);
 }
 
+TEST(Player, ASecretIsRefusedOnWindows)
+{
+    PlayerBench bench;
+    xscene::macro::Player player{
+        {bench.desktop, bench.keyboard, bench.launcher, [](const std::chrono::milliseconds) {}},
+        {std::chrono::seconds(1), "/bin/sh", true},
+    };
+    const std::uint64_t window = bench.desktop.open("editor");
+
+    const xscene::apply::ItemReport report = player.play({"test", "", {"secret:mail"}}, window);
+    EXPECT_EQ(report.status, xscene::apply::ItemStatus::Failed);
+    EXPECT_TRUE(holds(report, "not played on Windows")) << report.detail;
+    EXPECT_TRUE(bench.launcher.ran.empty());
+    EXPECT_TRUE(bench.keyboard.typed.empty());
+}
+
 TEST(Player, WithoutAKeyboardTheStepSaysWhy)
 {
     PlayerBench bench;

@@ -67,3 +67,9 @@ TEST(Step, TheNameOfACodeIsTheOneWritten)
     EXPECT_EQ(xscene::macro::key_name("F25"), "");
     EXPECT_EQ(xscene::macro::key_name("KeyA"), "");
 }
+
+TEST(Step, TheHintOfASecretSaysHowOrThatItCannot)
+{
+    EXPECT_EQ(xscene::macro::secret_hint("mail", false), "store its secret: secret-tool store --label=xscene xscene mail");
+    EXPECT_EQ(xscene::macro::secret_hint("mail", true), "secret:mail is not played on Windows: no keyring is read there");
+}

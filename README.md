@@ -88,21 +88,34 @@ Windows: see [Windows](#windows).
 
 ## Windows
 
-**Install:** download `xscene-windows-x64.zip` from the [latest release](https://github.com/TsukiNi22/xscene/releases/latest), check it against `SHA256SUMS` (`Get-FileHash`), unzip it and run `xscene.exe` from that folder.
+Download from the [latest release](https://github.com/TsukiNi22/xscene/releases/latest) and check against `SHA256SUMS` (`Get-FileHash`):
+
+| File | Install |
+| ---- | ------- |
+| `xscene-windows-x64-setup.exe` | run it: every user, administrator needed |
+| `xscene-windows-x64.zip` | unzip, then `install.ps1`: one user |
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1             # from the unzipped folder
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
 
 > [!NOTE]
-> The program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
+> The setup and the program are not signed: SmartScreen warns once (*More info*, then *Run anyway*).
 
 **Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
 
 ```bash
 cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
 cmake --build build-win --parallel 4
+scripts/bundle_windows.sh --installer   # zip and setup.exe in dist/ (needs makensis)
 ```
 
 **Limits on Windows:**
-- Elevated windows are refused; start-up entries of every user and non ASCII entry names are refused.
-- Passwords typed in a terminal are found by the wording of the prompt only; pasted text is not recorded.
+- Refused: elevated windows, start-up entries of every user, non ASCII entry names.
+- Terminal passwords are found by their prompt only; pasted text is not recorded.
+- `secret:` steps are not played: no keyring is read.
+- `wt` and `tmux` are used only when installed; neither is shipped.
 
 ## Usage
 ```bash

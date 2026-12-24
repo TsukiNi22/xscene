@@ -94,6 +94,12 @@ _nodiscard std::string xscene::macro::key_name(std::string_view code)
     return "f" + std::to_string(function);
 }
 
+_nodiscard std::string xscene::macro::secret_hint(const std::string& name, const bool windows)
+{
+    if (windows) return "secret:" + name + " is not played on Windows: no keyring is read there";
+    return "store its secret: secret-tool store --label=xscene xscene " + name;
+}
+
 _nodiscard xscene::macro::Step xscene::macro::parse_step(std::string_view step)
 {
     xscene::macro::Step parsed;

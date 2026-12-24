@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xscene/core/apply/ApplyType.hpp"
 #include "xscene/core/scene/describe.hpp"
+#include "xscene/core/macro/Step.hpp"
 #include "xscene/ui/cli/Cli.hpp"
 #include <x/app/settings/Document.hpp>
 #include <x/app/text.hpp>
@@ -418,7 +419,7 @@ int xscene::ui::cli::Cli::keep(const std::string& scene, const xscene::scene::Ma
     this->_manager.saveMacro(scene, macro);
     this->_streams.out << "saved: " << this->_manager.file(scene).string() << '\n';
     for (const std::string& step: macro.keys)
-        if (step.starts_with("secret:")) this->_streams.out << "store its secret: secret-tool store --label=xscene xscene " << step.substr(7) << '\n';
+        if (step.starts_with("secret:")) this->_streams.out << xscene::macro::secret_hint(step.substr(7), this->_manager.options().windows) << '\n';
     return OK;
 }
 

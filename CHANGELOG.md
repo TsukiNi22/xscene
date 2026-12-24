@@ -16,6 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release]
 
+### Added
+- Windows: `xscene-windows-x64-setup.exe` (every user) and `install.ps1` in the zip (one user)
+- CI: the setup is installed, run and uninstalled on Windows before anything is published
+
+### Changed
+- Windows zip: every dll is computed and checked, the Qt plugins and the licence texts are in it
+
+### Fixed
+- Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`
+- Windows: the console reads and writes UTF-8
+
 ---
 
 ## [1.1.0]

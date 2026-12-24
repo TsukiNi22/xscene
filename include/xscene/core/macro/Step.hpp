@@ -61,6 +61,9 @@ _nodiscard std::string key_code(std::string_view name);
 // The name a combination uses for this KeyboardEvent.code, "" = a character
 _nodiscard std::string key_name(std::string_view code);
 
+// What the user is told of a recorded "secret:" step: how to store its value, or (Windows) that it is not played
+_nodiscard std::string secret_hint(const std::string& name, const bool windows);
+
 } // namespace end
 
 #endif /* XSCENE_STEP_H */

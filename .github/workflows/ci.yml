@@ -26,8 +26,67 @@ jobs:
       dependencies: libx libx-db libx-as libx-ui-dev libx-testkit-ui-dev qt6-qtbase-gui dejavu-sans-fonts json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
       mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw64-libx-db
 
-  packages:
+  # The zip and the setup.exe: the programs and every dll they load (scripts/bundle_windows.sh)
+  windows-setup:
     needs: [decide, tests]
+    if: needs.decide.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/tsukini22/mingw64-ci:latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Install the dependencies
+        run: dnf install -y mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw32-nsis zip
+
+      - name: Build the zip and the installer
+        run: |
+          set -euo pipefail
+          JOBS="$(nproc)" scripts/bundle_windows.sh --installer
+          test -f dist/xscene-windows-x64.zip
+          test -f dist/xscene-windows-x64-setup.exe
+
+      # "compiled-packages*": x-release.yml attaches both files to the release
+      - name: Upload the zip and the installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-windows-setup
+          path: |
+            dist/xscene-windows-x64.zip
+            dist/xscene-windows-x64-setup.exe
+          retention-days: 1
+
+  # The setup on a real Windows: nothing is published (packages, release) unless it installs, runs and uninstalls
+  smoke-windows:
+    needs: windows-setup
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Download the installer
+        uses: actions/download-artifact@v7
+        with:
+          name: compiled-packages-windows-setup
+          path: dist
+
+      - name: Install, run, uninstall
+        shell: pwsh
+        run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xscene-windows-x64-setup.exe"
+        timeout-minutes: 5
+
+  packages:
+    needs: [decide, tests, smoke-windows]
     if: needs.decide.outputs.build == 'true'
     uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.7.0
     with:
@@ -37,7 +96,6 @@ jobs:
       packages: xscene
       mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase
       mingw-packages: mingw64-xscene
-      windows-bundle: xscene.exe build/xscene-windows-x64.zip LICENSE
     secrets: inherit
 
   release:

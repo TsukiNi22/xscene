@@ -97,6 +97,8 @@ _nodiscard std::string xscene::macro::Player::send_(const xscene::macro::Step& s
     if (step.kind == xscene::macro::StepKind::Text) return this->type_(step.value, window);
     if (step.kind == xscene::macro::StepKind::Keys) return this->_context.keyboard.press(step.keys) ? "" : this->_context.keyboard.error();
 
+    if (this->_options.windows) return "'secret:' steps are not played on Windows: no keyring is read there";
+
     // The value of a secret never goes in a message
     xscene::system::RunResult result = this->_context.launcher.run({{"secret-tool", "lookup", "xscene", step.value}, "", {}});
     while (!result.output.empty() && result.output.back() == '\n') result.output.pop_back();

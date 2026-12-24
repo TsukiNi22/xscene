@@ -101,7 +101,7 @@ _nodiscard int xscene::ui::gui::run_record(xscene::manage::Manager& manager, xsc
     const std::string stop = manager.settings().stopKey;
     xscene::macro::Recorder recorder(scene + "." + macro);
     xscene::macro::GlobalRecording recording(capture, desktop, recorder, stop);
-    xscene::ui::gui::RecordDialog dialog(recording, recorder, texts, stop, nullptr);
+    xscene::ui::gui::RecordDialog dialog(recording, recorder, texts, stop, nullptr, manager.options().windows);
     if (dialog.exec() != QDialog::Accepted) return KO;
     manager.saveMacro(scene, {macro, after, dialog.steps()});
     std::cout << "saved: " << manager.file(scene).string() << std::endl;

@@ -557,7 +557,8 @@ footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
   <h2><span data-lang="en">2. Installation</span><span data-lang="fr">2. Installation</span></h2>
 <pre data-title="Fedora, Debian, Ubuntu, Arch"><code>curl -fsSL https://tsukini22.github.io/xscene/setup.sh | bash -s -- --install</code></pre>
   <p><span data-lang="en">The script adds the package mirror, imports its key, then installs <code>xscene</code>; <code>xscene-pre</code> is the pre-release.</span><span data-lang="fr">Le script ajoute le miroir de paquets, importe sa clé puis installe <code>xscene</code> ; <code>xscene-pre</code> est la pré-version.</span></p>
-  <p><span data-lang="en">Windows: unzip <code>xscene-windows-x64.zip</code> of the latest release.</span><span data-lang="fr">Windows : décompresser <code>xscene-windows-x64.zip</code> de la dernière version.</span></p>
+  <p><span data-lang="en">Windows, from the latest release: run <code>xscene-windows-x64-setup.exe</code> (administrator), or unzip <code>xscene-windows-x64.zip</code> and run its <code>install.ps1</code> (one user). Nothing is signed: SmartScreen warns once.</span><span data-lang="fr">Windows, depuis la dernière version : lancer <code>xscene-windows-x64-setup.exe</code> (administrateur), ou décompresser <code>xscene-windows-x64.zip</code> et lancer son <code>install.ps1</code> (un utilisateur). Rien n'est signé : SmartScreen avertit une fois.</span></p>
+<pre data-title="Cross build from Linux"><code>scripts/bundle_windows.sh --installer   # zip and setup.exe in dist/</code></pre>
 <pre data-title="From source"><code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized
 sudo cmake --build build --target install --parallel $(nproc)</code></pre>
   <div class="table-wrap"><table>
@@ -700,6 +701,7 @@ keys = ["ctrl+t", "text:example.org", "enter"]</code></pre>
   </table></div>
   <div class="callout ok"><p><span data-lang="en">A macro stops when its window loses the focus. A secret is never written in a scene.</span><span data-lang="fr">Une macro s'arrête quand sa fenêtre perd le focus. Un secret n'est jamais écrit dans une scène.</span></p></div>
 <pre data-title="Secret"><code>secret-tool store --label=xscene xscene mail   # asks the value</code></pre>
+  <div class="callout warn"><p><span data-lang="en">On Windows, <code>secret:</code> steps are not played: no keyring is read there.</span><span data-lang="fr">Sous Windows, les étapes <code>secret:</code> ne sont pas rejouées : aucun trousseau n'y est lu.</span></p></div>
   <h3 id="recording"><span data-lang="en">7.1 Recording</span><span data-lang="fr">7.1 Enregistrement</span></h3>
   <p><span data-lang="en">In a terminal, <code>record</code> relays a shell and <code>Ctrl+]</code> ends it. With <code>--global</code>, a window records the desktop.</span><span data-lang="fr">Dans un terminal, <code>record</code> relaie un shell et <code>Ctrl+]</code> l'arrête. Avec <code>--global</code>, une fenêtre enregistre le bureau.</span></p>
   <p><span data-lang="en">The global recording ends with its Stop button or <code>record.stop_key</code>. The steps are reviewed before saving.</span><span data-lang="fr">L'enregistrement global s'arrête par son bouton Stop ou <code>record.stop_key</code>. Les étapes sont relues avant l'enregistrement.</span></p>

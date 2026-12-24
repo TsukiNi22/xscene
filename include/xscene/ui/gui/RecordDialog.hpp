@@ -49,6 +49,7 @@ class RecordDialog: public QDialog {
         xscene::macro::Recorder& _recorder;
         x::design::Texts _texts;
         std::string _stopKey; // shown with the indicator
+        bool _windows = false; // what is said of a secret
         std::vector<std::string> _steps; // once stopped, as edited on "Save"
         QTimer* _timer = nullptr;
         QLabel* _state = nullptr;
@@ -72,7 +73,7 @@ class RecordDialog: public QDialog {
 
         // ---------- Constructor --------- //
         RecordDialog(xscene::macro::GlobalRecording& recording, xscene::macro::Recorder& recorder, const x::design::Texts& texts,
-            const std::string& stopKey, QWidget* parent);
+            const std::string& stopKey, QWidget* parent, const bool windows = false);
 };
 
 } // namespace end

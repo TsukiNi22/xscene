@@ -59,7 +59,7 @@ void xscene::ui::gui::RecordDialog::review_(void)
     this->_steps = this->_recorder.finish();
     for (const std::string& step: this->_steps) {
         lines += QString::fromStdString(step) + '\n';
-        if (step.starts_with("secret:")) lines += QString::fromStdString(HINT + ("secret-tool store --label=xscene xscene " + step.substr(7))) + '\n';
+        if (step.starts_with("secret:")) lines += QString::fromStdString(HINT + xscene::macro::secret_hint(step.substr(7), this->_windows)) + '\n';
     }
     this->_state->setText(QString::fromStdString(this->_texts.get(this->_steps.empty() ? "gui.record.nothing" : "gui.record.review")));
     this->_list->setPlainText(lines);
@@ -137,8 +137,8 @@ void xscene::ui::gui::RecordDialog::build_(void)
 }
 
 xscene::ui::gui::RecordDialog::RecordDialog(xscene::macro::GlobalRecording& recording, xscene::macro::Recorder& recorder, const x::design::Texts& texts,
-    const std::string& stopKey, QWidget* parent)
-: QDialog(parent), _recording{recording}, _recorder{recorder}, _texts{texts}, _stopKey{stopKey}
+    const std::string& stopKey, QWidget* parent, const bool windows)
+: QDialog(parent), _recording{recording}, _recorder{recorder}, _texts{texts}, _stopKey{stopKey}, _windows{windows}
 {
     this->build_();
     this->_timer = new QTimer(this);

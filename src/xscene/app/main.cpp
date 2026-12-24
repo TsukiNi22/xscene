@@ -20,13 +20,26 @@ File Description:
 
 #define _Exception
 #define _Attribute
+#ifdef _WIN32
+    #ifndef WIN32_LEAN_AND_MEAN
+        #define WIN32_LEAN_AND_MEAN
+    #endif
+#endif
 #include <utils/utils.hpp>
 #include "xscene/app/Xscene.hpp"
 #include <exception>
 #include <iostream>
+#ifdef _WIN32
+    #include <windows.h>
+#endif
 
 _cold int main(int argc, char* argv[])
 {
+    #ifdef _WIN32
+        // What is printed is UTF-8, as the manifest says of the arguments and paths
+        (void)::SetConsoleOutputCP(CP_UTF8);
+    #endif
+
     // Init core class ...
     xscene::Xscene core;
 
