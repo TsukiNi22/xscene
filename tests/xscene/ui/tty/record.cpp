@@ -48,6 +48,7 @@ class EchoPty final: public x::term::IPty {
         std::string written;
         x::term::PtyOptions options;
         std::optional<xscene::macro::LineState> state; // nullopt: the system does not tell
+        std::size_t hiddenAfter = 0; // bytes given before the echo goes away mid line, 0: never
         bool echo = true;
         bool gone = false;
         bool terminated = false;
@@ -68,6 +69,7 @@ class EchoPty final: public x::term::IPty {
         void write(std::string_view bytes) override
         {
             this->written += bytes;
+            if (this->hiddenAfter != 0 && this->written.size() >= this->hiddenAfter) this->state = xscene::macro::LineState{false, true};
             for (const char byte: bytes) {
                 if (byte != '\r') {
                     if (this->echo) this->pending += byte;
@@ -153,6 +155,14 @@ TEST(TerminalRecording, ALineSentAtOnceHadNoTimeToBeEchoed)
     recording.pty.echo = false;
 
     EXPECT_EQ(recording.run({"ab\r", "\x1d"}), (std::vector<std::string>{"text:ab", "enter"}));
+}
+
+TEST(TerminalRecording, WhatWasTypedAheadOfAPasswordIsNotKept)
+{
+    Recording recording;
+    recording.pty.hiddenAfter = 2;
+
+    EXPECT_EQ(recording.run({"h", "u", "n", "\r", "\x1d"}), (std::vector<std::string>{"secret:s.password1", "enter"}));
 }
 
 TEST(TerminalRecording, NamedKeysAndCombinations)

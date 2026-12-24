@@ -151,7 +151,9 @@ class Relay {
         {
             std::string text;
 
-            if (hidden || (this->_reads == 0 && xscene::ui::tty::asks_secret(this->_output))) this->_recorder.conceal();
+            // The echo gone in the middle of a line: what was typed ahead of it is a part of the secret
+            if (hidden) this->_recorder.drop();
+            else if (this->_reads == 0 && xscene::ui::tty::asks_secret(this->_output)) this->_recorder.conceal();
             x::term::encode_utf8(c, text);
             this->_recorder.text(text);
         }
