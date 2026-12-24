@@ -11,6 +11,7 @@ Saves a working setup (terminals, apps, windows, macros) and brings it back.
  - [Packages](#packages)
  - [Quick Setup 1 (All)](#quick-setup---1-all)
  - [Quick Setup 2 (Limited)](#quick-setup---2-limited)
+ - [Windows](#windows)
  - [Usage](#usage)
  - [Unit tests](#unit-tests)
  - [License](#license)
@@ -83,7 +84,25 @@ The script adds the package mirror, imports its key, then installs with `--insta
 curl -fsSL https://tsukini22.github.io/xscene/setup.sh | bash -s -- --install
 ```
 
-Windows: unzip `xscene-windows-x64.zip` of the [latest release](https://github.com/TsukiNi22/xscene/releases/latest).
+Windows: see [Windows](#windows).
+
+## Windows
+
+**Install:** download `xscene-windows-x64.zip` from the [latest release](https://github.com/TsukiNi22/xscene/releases/latest), check it against `SHA256SUMS` (`Get-FileHash`), unzip it and run `xscene.exe` from that folder.
+
+> [!NOTE]
+> The program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
+
+**Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
+
+```bash
+cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
+cmake --build build-win --parallel 4
+```
+
+**Limits on Windows:**
+- Elevated windows are refused; start-up entries of every user and non ASCII entry names are refused.
+- Passwords typed in a terminal are found by the wording of the prompt only; pasted text is not recorded.
 
 ## Usage
 ```bash
