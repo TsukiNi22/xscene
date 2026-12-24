@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Windows: `xscene-windows-x64-setup.exe` (every user) and `install.ps1` in the zip (one user)
+- Windows: both refuse a folder holding something else, their removal deletes only what they installed
 - CI: the setup is installed, run and uninstalled on Windows before anything is published
 
 ### Changed

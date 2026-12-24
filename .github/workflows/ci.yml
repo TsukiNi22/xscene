@@ -83,7 +83,7 @@ jobs:
       - name: Install, run, uninstall
         shell: pwsh
         run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xscene-windows-x64-setup.exe"
-        timeout-minutes: 5
+        timeout-minutes: 10
 
   packages:
     needs: [decide, tests, smoke-windows]

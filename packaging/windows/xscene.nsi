@@ -7,7 +7,7 @@
 ; File Description:
 ;;  Windows installer of xscene (NSIS): the files of the bundle, the folder added to the PATH of the machine (the
 ;;  start-up entries call "xscene"), Start menu, Add or remove programs, uninstaller
-;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DOUTFILE=<setup.exe> packaging/windows/xscene.nsi
+;;  makensis -DVERSION=x.y.z -DSOURCE=<bundle folder> -DFILES=<list.nsh> -DOUTFILE=<setup.exe> packaging/windows/xscene.nsi
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -18,6 +18,9 @@ SetCompressorDictSize 64
 !endif
 !ifndef SOURCE
     !error "SOURCE (folder of the bundle: xscene.exe and its dll) is required"
+!endif
+!ifndef FILES
+    !error "FILES (what the uninstaller removes, written by scripts/bundle_windows.sh) is required"
 !endif
 !ifndef OUTFILE
     !define OUTFILE "xscene-windows-x64-setup.exe"
@@ -32,11 +35,11 @@ SetCompressorDictSize 64
 
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
 
 Name "xscene ${VERSION}"
 OutFile "${OUTFILE}"
 InstallDir "$PROGRAMFILES64\xscene"
-InstallDirRegKey HKLM "Software\xscene" "InstallDir"
 RequestExecutionLevel admin
 BrandingText "xscene ${VERSION}"
 VIProductVersion "${VERSION}.0"
@@ -66,11 +69,19 @@ VIAddVersionKey "LegalCopyright" "MIT"
 
 Function .onInit
     ${IfNot} ${RunningX64}
-        MessageBox MB_ICONSTOP "xscene needs a 64 bits Windows."
+        MessageBox MB_ICONSTOP "xscene needs a 64 bits Windows." /SD IDOK
         Abort
     ${EndIf}
     SetRegView 64
     SetShellVarContext all
+
+    ; An update goes where the program is (InstallDirRegKey would read the 32 bits view); /D= still wins
+    ${If} $INSTDIR == "$PROGRAMFILES64\xscene"
+        ReadRegStr $0 HKLM "Software\xscene" "InstallDir"
+        ${If} $0 != ""
+            StrCpy $INSTDIR $0
+        ${EndIf}
+    ${EndIf}
 FunctionEnd
 
 Function un.onInit
@@ -80,6 +91,15 @@ FunctionEnd
 
 Section "xscene" SecMain
     SectionIn RO
+    ; A folder of its own or an update: never mixed with files of something else
+    ${DirState} "$INSTDIR" $0
+    ${If} $0 == 1
+    ${AndIfNot} ${FileExists} "$INSTDIR\xscene.exe"
+        MessageBox MB_ICONSTOP "$INSTDIR is not empty: choose a folder of its own for xscene." /SD IDOK
+        SetErrorLevel 2
+        Abort
+    ${EndIf}
+
     nsExec::Exec 'taskkill /F /IM xscene.exe' ; an update: the running one stops first
     Pop $0
     SetOutPath "$INSTDIR"
@@ -118,8 +138,13 @@ Section "Uninstall"
     ; Start-up entries of the user
     DeleteRegValue HKCU "${RUN_KEY}" "xscene"
     DeleteRegValue HKCU "${RUN_KEY}" "xscene-login"
-    RMDir /r "$SMPROGRAMS\xscene"
-    RMDir /r "$INSTDIR"
+    Delete "$SMPROGRAMS\xscene\xscene.lnk"
+    Delete "$SMPROGRAMS\xscene\Uninstall xscene.lnk"
+    RMDir "$SMPROGRAMS\xscene"
+    ; Only what was installed, never "RMDir /r": the folder was chosen by the user and may hold other files
+    !include "${FILES}"
+    Delete "$INSTDIR\uninstall.exe"
+    RMDir "$INSTDIR"
     DeleteRegKey HKLM "${UNINSTALL_KEY}"
     DeleteRegKey HKLM "Software\xscene"
     ; the scenes, settings and records stay in %LOCALAPPDATA%\xscene

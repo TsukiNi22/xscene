@@ -7,7 +7,8 @@ File Name:
 
 File Description:
 ##  Test of the setup on a real Windows (CI): silent install, --version, --help, a scene written and read in a path
-##  with a space and an accent, the window opens and closes, silent uninstall, nothing left
+##  with a space and an accent, the window opens and closes, silent uninstall, nothing left. Files of the user in the
+##  install folder are never deleted (setup and zip), and a folder in use is refused
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$Setup)
@@ -34,8 +35,53 @@ function Entries() {
     return @($entries | Where-Object { $values -contains $_ })
 }
 
-$install = Start-Process -FilePath $Setup -ArgumentList "/S" -Wait -PassThru
-if ($install.ExitCode -ne 0) { throw "the setup failed ($($install.ExitCode))" }
+function Install() {
+    $install = Start-Process -FilePath $Setup -ArgumentList "/S" -Wait -PassThru
+    if ($install.ExitCode -ne 0) { throw "the setup failed ($($install.ExitCode))" }
+}
+
+# The uninstaller runs from a copy of itself and returns at once: its last registry key is waited for
+function Uninstall() {
+    Start-Process -FilePath (Join-Path $folder "uninstall.exe") -ArgumentList "/S" -Wait
+    for ($i = 0; $i -lt 60 -and (Test-Path "HKLM:\Software\xscene"); ++$i) { Start-Sleep -Seconds 1 }
+}
+
+# A file of someone else in a folder, and a check that it is still there, alone
+function Foreign([string]$Path) {
+    New-Item -ItemType Directory -Force (Split-Path -Parent $Path) | Out-Null
+    Set-Content -LiteralPath $Path -Value "not of xscene"
+}
+
+function Kept([string]$Root, [string[]]$Files) {
+    $found = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Force)
+    if ($found.Count -ne $Files.Count) { throw "in $Root after the removal: $(Get-ChildItem -LiteralPath $Root -Recurse -Name)" }
+    foreach ($file in $Files) { if (-not (Test-Path -LiteralPath (Join-Path $Root $file))) { throw "deleted: $file in $Root" } }
+}
+
+# A folder in use is refused by the setup and by install.ps1
+$other = Join-Path $env:TEMP "xscene-other"
+Foreign (Join-Path $other "keep.txt")
+$refused = Start-Process -FilePath $Setup -ArgumentList "/S", "/D=$other" -Wait -PassThru
+if ($refused.ExitCode -ne 2) { throw "setup over a folder in use: exit $($refused.ExitCode)" }
+Kept $other "keep.txt"
+if (Test-Path "HKLM:\Software\xscene") { throw "the refused setup wrote in the registry" }
+$zip = Join-Path (Split-Path -Parent $Setup) "xscene-windows-x64.zip"
+$script = Join-Path $PSScriptRoot "install.ps1"
+& $script -Zip $zip -Prefix $other
+if ($LASTEXITCODE -ne 2) { throw "install.ps1 over a folder in use: exit $LASTEXITCODE" }
+Kept $other "keep.txt"
+
+# The zip: installed, a file added, removed: only that file stays
+$prefix = Join-Path $env:TEMP "xscene zip é"
+& $script -Zip $zip -Prefix $prefix
+& (Join-Path $prefix "xscene.exe") "--version"
+if ($LASTEXITCODE -ne 0) { throw "the program of the zip failed ($LASTEXITCODE)" }
+Foreign (Join-Path $prefix "keep.txt")
+& $script -Prefix $prefix -Uninstall
+Kept $prefix "keep.txt"
+Remove-Item -Recurse -Force $other, $prefix
+
+Install
 if (-not (Test-Path $exe)) { throw "not installed: $exe" }
 if (-not (InPath)) { throw "not in the PATH: $folder" }
 Run "--version"
@@ -65,12 +111,21 @@ $window.WaitForExit()
 $env:XSCENE_HOME = $previous
 Remove-Item -Recurse -Force $work
 
-# The uninstaller runs from a copy of itself and returns at once: the folder is waited for
-Start-Process -FilePath (Join-Path $folder "uninstall.exe") -ArgumentList "/S" -Wait
-for ($i = 0; $i -lt 60 -and (Test-Path $folder); ++$i) { Start-Sleep -Seconds 1 }
+Uninstall
 $left = @(@($folder, $menu) + $keys | Where-Object { Test-Path $_ })
 if ($left) { throw "left after the uninstall: $($left -join ', ')" }
 if (InPath) { throw "left in the PATH: $folder" }
 if ((Entries).Count -ne 0) { throw "start-up entries left: $(Entries)" }
+
+# An update over the installed copy is accepted; files added there stay after the uninstall
+Install
+Install
+$added = "keep.txt", "platforms\keep.txt"
+foreach ($file in $added) { Foreign (Join-Path $folder $file) }
+Uninstall
+Kept $folder $added
+if (InPath) { throw "left in the PATH: $folder" }
+Remove-Item -Recurse -Force $folder
+
 Write-Host "setup ok: install, run, uninstall"
 exit 0 # else the step takes the code of the last program run
