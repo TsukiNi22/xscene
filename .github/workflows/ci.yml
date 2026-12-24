@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
 
+# The package repository of libx is not in the CI images: added to every install (signatures checked)
 jobs:
   decide:
     uses: TsukiNi22/libx/.github/workflows/x-decide.yml@v0.7.0
@@ -23,8 +24,8 @@ jobs:
     if: needs.decide.outputs.ignore == 'false'
     uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.7.0
     with:
-      dependencies: libx libx-db libx-as libx-ui-dev libx-testkit-ui-dev qt6-qtbase-gui dejavu-sans-fonts json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
-      mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw64-libx-db
+      dependencies: --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1 libx libx-db libx-as libx-ui-dev libx-testkit-ui-dev qt6-qtbase-gui dejavu-sans-fonts json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel gtest-devel
+      mingw-dependencies: --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1 mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw64-libx-db
 
   # The zip and the setup.exe: the programs and every dll they load (scripts/bundle_windows.sh)
   # [windows] in the commit message runs this job and its test on Windows alone, nothing is published
@@ -46,7 +47,7 @@ jobs:
           fetch-depth: 1
 
       - name: Install the dependencies
-        run: dnf install -y mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw32-nsis zip
+        run: dnf install -y '--repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch' '--setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini' '--setopt=universe-libx.gpgcheck=1' mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase mingw32-nsis zip
 
       - name: Build the zip and the installer
         run: |
@@ -93,9 +94,9 @@ jobs:
     with:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSCENE_STABLE_RELEASE
-      dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
+      dependencies: --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1 libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
       packages: xscene
-      mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase
+      mingw-dependencies: --repofrompath=universe-libx,https://tsukini22.github.io/libx/fedora/$releasever/$basearch --setopt=universe-libx.gpgkey=https://tsukini22.github.io/my-universe/RPM-GPG-KEY-tsukini --setopt=universe-libx.gpgcheck=1 mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase
       mingw-packages: mingw64-xscene
     secrets: inherit
 
