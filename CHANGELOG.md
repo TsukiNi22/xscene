@@ -22,7 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: the setup is installed, run and uninstalled on Windows before anything is published
 
 ### Changed
+- Requires libx 0.8.0
+- An error is printed as `xscene: <what>`
 - Windows zip: every dll is computed and checked, the Qt plugins and the licence texts are in it
+- Windows: an update removes the files only the former version had, the start-up entries stay
 
 ### Fixed
 - Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`

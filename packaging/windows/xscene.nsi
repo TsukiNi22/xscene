@@ -102,6 +102,14 @@ Section "xscene" SecMain
 
     nsExec::Exec 'taskkill /F /IM xscene.exe' ; an update: the running one stops first
     Pop $0
+    ; The former version removes its own files, so none it alone had stays for good
+    ReadRegStr $0 HKLM "Software\xscene" "InstallDir"
+    ${If} $0 == $INSTDIR
+    ${AndIf} ${FileExists} "$INSTDIR\uninstall.exe"
+        WriteRegStr HKLM "Software\xscene" "Update" "1"
+        ExecWait '"$INSTDIR\uninstall.exe" /S _?=$INSTDIR'
+        DeleteRegValue HKLM "Software\xscene" "Update"
+    ${EndIf}
     SetOutPath "$INSTDIR"
     File /r "${SOURCE}\*"
     WriteUninstaller "$INSTDIR\uninstall.exe"
@@ -135,9 +143,12 @@ Section "Uninstall"
     nsExec::ExecToLog `powershell -NoProfile -Command "${READ_PATH}; ${WRITE_PATH} ($$p -join ';')"`
     Pop $0
     SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
-    ; Start-up entries of the user
-    DeleteRegValue HKCU "${RUN_KEY}" "xscene"
-    DeleteRegValue HKCU "${RUN_KEY}" "xscene-login"
+    ; Start-up entries of the user, kept by an update
+    ReadRegStr $0 HKLM "Software\xscene" "Update"
+    ${If} $0 == ""
+        DeleteRegValue HKCU "${RUN_KEY}" "xscene"
+        DeleteRegValue HKCU "${RUN_KEY}" "xscene-login"
+    ${EndIf}
     Delete "$SMPROGRAMS\xscene\xscene.lnk"
     Delete "$SMPROGRAMS\xscene\Uninstall xscene.lnk"
     RMDir "$SMPROGRAMS\xscene"

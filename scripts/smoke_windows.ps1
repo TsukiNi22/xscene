@@ -77,6 +77,11 @@ $prefix = Join-Path $env:TEMP "xscene zip é"
 & (Join-Path $prefix "xscene.exe") "--version"
 if ($LASTEXITCODE -ne 0) { throw "the program of the zip failed ($LASTEXITCODE)" }
 Foreign (Join-Path $prefix "keep.txt")
+# An update removes what only the former version had
+Set-Content -LiteralPath (Join-Path $prefix "former.dll") -Value "of a former version"
+Add-Content -LiteralPath (Join-Path $prefix "installed.txt") -Value "former.dll"
+& $script -Zip $zip -Prefix $prefix
+if (Test-Path -LiteralPath (Join-Path $prefix "former.dll")) { throw "left by the update: former.dll" }
 & $script -Prefix $prefix -Uninstall
 Kept $prefix "keep.txt"
 Remove-Item -Recurse -Force $other, $prefix
@@ -101,6 +106,9 @@ Run "load", "work", "--dry-run" # nothing is opened
 Run "auto", "on"
 Run "login", "on"
 if ((Entries).Count -ne $entries.Count) { throw "start-up entries not written: $(Entries)" }
+Install # an update over the installed copy keeps them
+if ((Entries).Count -ne $entries.Count) { throw "start-up entries lost by the update: $(Entries)" }
+if (-not (InPath)) { throw "not in the PATH after the update: $folder" }
 
 # The window: still there after a few seconds (a missing dll or plugin ends it at once)
 $window = Start-Process -FilePath $exe -ArgumentList "--gui" -PassThru

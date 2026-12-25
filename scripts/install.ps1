@@ -78,8 +78,16 @@ Copy-Item -Recurse -Force (Join-Path $source "*") $Prefix
 Push-Location -LiteralPath $source
 $files = @(Get-ChildItem -Recurse -File | Resolve-Path -Relative | ForEach-Object { $_ -replace '^\.\\', '' })
 Pop-Location
-# The files of an older version stay listed, so the removal takes them too
-if (Test-Path -LiteralPath $List) { $files += @(Get-Content -LiteralPath $List -Encoding UTF8) }
+# What an older version installed and this one does not have is removed, then its folders left empty
+if (Test-Path -LiteralPath $List) {
+    foreach ($file in @(Get-Content -LiteralPath $List -Encoding UTF8 | Where-Object { $files -notcontains $_ })) {
+        Remove-Item -LiteralPath (Join-Path $Prefix $file) -Force -ErrorAction SilentlyContinue
+        for ($parent = Split-Path -Parent $file; $parent; $parent = Split-Path -Parent $parent) {
+            $folder = Join-Path $Prefix $parent
+            if ((Test-Path -LiteralPath $folder) -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force }
+        }
+    }
+}
 $files | Where-Object { $_ -ne "installed.txt" } | Sort-Object -Unique | Set-Content -LiteralPath $List -Encoding UTF8
 Say "files in $Prefix"
 
