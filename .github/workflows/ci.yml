@@ -28,9 +28,12 @@ jobs:
 
   # The zip and the setup.exe: the programs and every dll they load (scripts/bundle_windows.sh)
   # [windows] in the commit message runs this job and its test on Windows alone, nothing is published
+  # [packages] runs them too, then builds and install-checks every package: nothing is published either
   windows-setup:
     needs: [decide, tests]
-    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
+    if: >-
+      needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[windows]')
+      || contains(github.event.head_commit.message, '[packages]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
@@ -98,9 +101,10 @@ jobs:
 
   packages:
     needs: [decide, tests, smoke-windows]
-    if: needs.decide.outputs.build == 'true'
+    if: needs.decide.outputs.build == 'true' || contains(github.event.head_commit.message, '[packages]')
     uses: TsukiNi22/libx/.github/workflows/x-packages.yml@v0.8.0
     with:
+      publish: ${{ needs.decide.outputs.build == 'true' }}
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSCENE_STABLE_RELEASE
       dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel libX11-devel libXfixes-devel
