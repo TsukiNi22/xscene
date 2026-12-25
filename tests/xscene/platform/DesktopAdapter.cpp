@@ -59,3 +59,14 @@ TEST(DesktopAdapter, WithoutBackendNothingIsDone)
     EXPECT_FALSE(desktop.activate(1));
     EXPECT_FALSE(desktop.close(1));
 }
+
+TEST(DesktopAdapter, TheReasonOfNoBackendIsKept)
+{
+    x::desktop::WindowsOptions options;
+    options.session = x::desktop::Session{}; // no graphical session
+
+    const xscene::platform::DesktopAdapter desktop(options);
+
+    EXPECT_FALSE(desktop.available());
+    EXPECT_FALSE(desktop.error().empty());
+}

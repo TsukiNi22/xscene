@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows: an update removes the files only the former version had, the start-up entries stay
 
 ### Fixed
+- A crash at start, seen on Windows
 - Snapshot: a terminal running tmux itself keeps its session and its folder
 - Linux packages require libXtst, which the macros load on X11
 - Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`

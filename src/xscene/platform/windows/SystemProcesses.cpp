@@ -24,9 +24,9 @@ File Description:
 #endif
 #include <utils/utils.hpp>
 #include "xscene/platform/SystemProcesses.hpp"
+#include <windows.h> // before what needs it
 #include <x/app/system.hpp>
 #include <filesystem>
-#include <windows.h> // before what needs it
 
 #include <tlhelp32.h> // needs windows.h first
 #include <utility>

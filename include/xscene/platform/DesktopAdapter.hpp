@@ -43,8 +43,8 @@ _nodiscard x::desktop::WindowsOptions windows_options(void); // session of this 
 */
 class DesktopAdapter final: public xscene::system::IDesktop {
     private:
+        std::string _error; // first: written while _windows is built
         std::unique_ptr<x::desktop::IWindows> _windows; // nullptr: not reachable
-        std::string _error;
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<xscene::system::Window> list(void) override;

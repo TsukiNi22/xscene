@@ -68,14 +68,6 @@ jobs:
           test -f dist/xscene-windows-x64.zip
           test -f dist/xscene-windows-x64-setup.exe
 
-      # Temporary: the program with its symbols, for the backtrace of a crash (not part of a release)
-      - name: Upload the program with its symbols
-        uses: actions/upload-artifact@v6
-        with:
-          name: windows-symbols
-          path: xscene.exe
-          retention-days: 1
-
       # "compiled-packages*": x-release.yml attaches both files to the release
       - name: Upload the zip and the installer
         uses: actions/upload-artifact@v6
@@ -106,43 +98,6 @@ jobs:
         shell: pwsh
         run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xscene-windows-x64-setup.exe"
         timeout-minutes: 10
-
-      - name: Download the symbols
-        if: failure()
-        uses: actions/download-artifact@v7
-        with:
-          name: windows-symbols
-          path: symbols
-
-      - name: Backtrace of a crash
-        if: failure()
-        shell: pwsh
-        timeout-minutes: 5
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $gdb = (Get-Command gdb -ErrorAction SilentlyContinue).Source
-          if (-not $gdb) { $gdb = "C:\mingw64\bin\gdb.exe" }
-          $program = "$env:ProgramFiles\xscene\xscene.exe"
-          Write-Host "--- reports of Windows"
-          Get-WinEvent -FilterHashtable @{LogName = "Application"; ProviderName = "Application Error"} -MaxEvents 4 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Message }
-          Write-Host "--- left by the test"
-          Get-ChildItem (Join-Path $env:TEMP "xscene smoke é") -Recurse -Name -ErrorAction SilentlyContinue
-          $case = 0
-          foreach ($root in $env:TEMP, $env:RUNNER_TEMP) {
-              foreach ($name in "plain", "é x") {
-                  $env:XSCENE_HOME = Join-Path $root "trace $((++$case)) $name"
-                  & $program new work
-                  Write-Host "--- installed, $env:XSCENE_HOME : $LASTEXITCODE"
-              }
-          }
-          Copy-Item symbols/xscene.exe $program -Force
-          $env:_NO_DEBUG_HEAP = "1"
-          foreach ($name in "plain", "é x") {
-              $env:XSCENE_HOME = Join-Path $env:TEMP "trace gdb $name"
-              Write-Host "--- gdb, $env:XSCENE_HOME"
-              & $gdb -batch -ex run -ex bt --args $program new work
-          }
-          exit 0
 
   packages:
     needs: [decide, tests, smoke-windows]
