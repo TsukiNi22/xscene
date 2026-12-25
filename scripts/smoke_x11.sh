@@ -221,6 +221,7 @@ xscene snapshot now --dry-run | tee "$work/snapshot.out"
 [[ "$(grep -c 'terminal [0-9]' "$work/snapshot.out")" -eq 2 ]] || fail "not two terminals in the snapshot"
 [[ "$(grep -c 'tmux demo' "$work/snapshot.out")" -eq 1 ]] || fail "the tmux session is not once in the snapshot"
 [[ "$(grep -c 'app probe-app' "$work/snapshot.out")" -eq 1 ]] || fail "the application is not once in the snapshot"
+# shellcheck disable=SC2088 # the "~" xscene prints
 contains "$work/snapshot.out" "~/proj" || fail "the folder of the terminal is not in the snapshot"
 xscene snapshot now
 close_all
@@ -231,6 +232,7 @@ wait_for "the application" has xterm.XSceneProbe 1
 wait_for "the session attached again" attached demo
 [[ "$(desktop_of xterm.XSceneProbe)" = 1 ]] || fail "the application is not back on its workspace"
 xscene snapshot again --dry-run | tee "$work/restored.out"
+# shellcheck disable=SC2088 # the "~" xscene prints
 contains "$work/restored.out" "~/proj" || fail "the terminal is not back in its folder"
 close_all
 tmux kill-server

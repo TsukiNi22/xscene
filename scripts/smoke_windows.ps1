@@ -123,6 +123,7 @@ function State() {
     if (-not (Test-Path $approved)) { return $null }
     return (Get-ItemProperty $approved).$probe
 }
+if (-not (Test-Path $runKey)) { New-Item -Path $runKey -Force | Out-Null } # a new account has none
 Set-ItemProperty -Path $runKey -Name $probe -Value "cmd.exe /c exit"
 Run "startup", "disable", $probe
 if (((State) -eq $null) -or (((State)[0] -band 1) -ne 1)) { throw "not disabled for the Task Manager: $(State)" }
