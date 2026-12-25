@@ -68,6 +68,14 @@ jobs:
           test -f dist/xscene-windows-x64.zip
           test -f dist/xscene-windows-x64-setup.exe
 
+      # Temporary: the program with its symbols, for the backtrace of a crash (not part of a release)
+      - name: Upload the program with its symbols
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-symbols
+          path: xscene.exe
+          retention-days: 1
+
       # "compiled-packages*": x-release.yml attaches both files to the release
       - name: Upload the zip and the installer
         uses: actions/upload-artifact@v6
@@ -98,6 +106,32 @@ jobs:
         shell: pwsh
         run: scripts/smoke_windows.ps1 -Setup "$PWD/dist/xscene-windows-x64-setup.exe"
         timeout-minutes: 10
+
+      - name: Download the symbols
+        if: failure()
+        uses: actions/download-artifact@v7
+        with:
+          name: windows-symbols
+          path: symbols
+
+      - name: Backtrace of a crash
+        if: failure()
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $gdb = (Get-Command gdb -ErrorAction SilentlyContinue).Source
+          if (-not $gdb) { $gdb = "C:\mingw64\bin\gdb.exe" }
+          Expand-Archive dist/xscene-windows-x64.zip -DestinationPath "$env:RUNNER_TEMP\trace"
+          $program = "$env:RUNNER_TEMP\trace\xscene-windows-x64\xscene.exe"
+          Copy-Item symbols/xscene.exe $program -Force
+          foreach ($case in "plain", "é x") {
+              $env:XSCENE_HOME = "$env:RUNNER_TEMP\trace $case"
+              foreach ($command in @("list"), @("new", "work")) {
+                  Write-Host "--- $case : $command"
+                  & $gdb -batch -ex run -ex bt --args $program @command
+              }
+          }
+          exit 0
 
   packages:
     needs: [decide, tests, smoke-windows]

@@ -250,5 +250,9 @@ x_packaging_begin(
     STABLE ${XSCENE_STABLE_RELEASE}
     RELEASE "${PACKAGE_RELEASE}"
 )
-x_package(NAME ${TARGET} SUMMARY "Saves a working setup of terminals, apps and windows and brings it back")
+set(LOADED_AT_RUN_TIME "")
+if(NOT WIN32)
+    set(LOADED_AT_RUN_TIME RPM libXtst DEB libxtst6 ARCH libxtst) # macros on X11: no package tool sees it
+endif()
+x_package(NAME ${TARGET} SUMMARY "Saves a working setup of terminals, apps and windows and brings it back" ${LOADED_AT_RUN_TIME})
 x_packaging_end()

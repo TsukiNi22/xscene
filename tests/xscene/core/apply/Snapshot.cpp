@@ -55,6 +55,21 @@ TEST(Snapshot, ATerminalKeepsItsFolderAndItsTmuxSession)
     EXPECT_EQ(scene.terminals[0].place.workspace, 1);
 }
 
+// What a load opens: the terminal runs the client itself, with no shell above it
+TEST(Snapshot, ATerminalRunningTmuxItselfKeepsItsSession)
+{
+    SnapshotBench bench;
+
+    bench.desktop.open("kitty", 10);
+    bench.processes.add(10, 1, "kitty");
+    bench.processes.add(11, 10, "tmux: client", {"tmux", "attach-session", "-t", "=dev"}, bench.sandbox.path("home").string() + "/project");
+    const xscene::scene::Scene scene = bench.take();
+
+    ASSERT_EQ(scene.terminals.size(), 1U);
+    EXPECT_EQ(scene.terminals[0].tmux, "dev");
+    EXPECT_EQ(scene.terminals[0].main.pane.cwd, "~/project");
+}
+
 TEST(Snapshot, AnApplicationKeepsItsUrlsAndFiles)
 {
     SnapshotBench bench;

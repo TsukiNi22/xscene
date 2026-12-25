@@ -46,31 +46,41 @@ static bool is_shell(const xscene::system::Process& process)
     return std::ranges::find(SHELL_PROGRAMS, process.name) != SHELL_PROGRAMS.end();
 }
 
-// First shells found under a process: the ones of the panes, not the ones they started
+// "tmux attach -t demo", "tmux new-session -A -s demo"; "" when the process is no client naming its session
+static std::string named_session(const xscene::system::Process& process)
+{
+    if (!process.name.starts_with("tmux")) return "";
+    for (std::size_t i = 1; i + 1 < process.command.size(); ++i) {
+        if (process.command[i] != "-t" && process.command[i] != "-s") continue;
+        const std::string& target = process.command[i + 1];
+        return target.starts_with('=') ? target.substr(1) : target; // "=name": this session and no other
+    }
+    return "";
+}
+
+// First shells found under a process: the ones of the panes, not the ones they started. A tmux client
+// started by the terminal itself has no shell above it and counts as one
 static void top_shells(const Children& children, const long long pid, std::vector<const xscene::system::Process*>& shells, const int depth)
 {
     const auto it = children.find(pid);
 
     if (it == children.end() || depth > 8) return;
     for (const xscene::system::Process* child: it->second) {
-        if (is_shell(*child)) shells.push_back(child);
+        if (is_shell(*child) || !named_session(*child).empty()) shells.push_back(child);
         else top_shells(children, child->pid, shells, depth + 1);
     }
 }
 
-// "tmux attach -t demo", "tmux new-session -A -s demo"; "" when no client names its session
+// The session of the client found under a process
 static std::string tmux_session(const Children& children, const long long pid, const int depth)
 {
     const auto it = children.find(pid);
 
     if (it == children.end() || depth > 8) return "";
     for (const xscene::system::Process* child: it->second) {
-        if (child->name.starts_with("tmux") && !child->command.empty()) {
-            for (std::size_t i = 1; i + 1 < child->command.size(); ++i)
-                if (child->command[i] == "-t" || child->command[i] == "-s") return child->command[i + 1];
-        }
-        const std::string deeper = tmux_session(children, child->pid, depth + 1);
-        if (!deeper.empty()) return deeper;
+        std::string session = named_session(*child);
+        if (session.empty()) session = tmux_session(children, child->pid, depth + 1);
+        if (!session.empty()) return session;
     }
     return "";
 }
@@ -152,7 +162,8 @@ xscene::scene::Scene xscene::apply::take_snapshot(const xscene::apply::SnapshotC
             if (!shells.empty()) {
                 const xscene::system::Process& shell = *shells[std::min(index, shells.size() - 1)];
                 terminal.main.pane.cwd = short_folder(shell.cwd, context.home);
-                terminal.tmux = tmux_session(children, shell.pid, 0);
+                terminal.tmux = named_session(shell);
+                if (terminal.tmux.empty()) terminal.tmux = tmux_session(children, shell.pid, 0);
             }
             scene.terminals.push_back(std::move(terminal));
             continue;
