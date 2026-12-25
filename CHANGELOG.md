@@ -14,29 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
-
-### Added
-- Windows: `xscene-windows-x64-setup.exe` (every user) and `install.ps1` in the zip (one user)
-- Windows: both refuse a folder holding something else, their removal deletes only what they installed
-- CI: the setup is installed, run and uninstalled on Windows before anything is published
-
-### Changed
-- Requires libx 0.8.0
-- An error is printed as `xscene: <what>`
-- Windows zip: every dll is computed and checked, the Qt plugins and the licence texts are in it
-- Windows: an update removes the files only the former version had, the start-up entries stay
-
-### Fixed
-- A crash at start, seen on Windows
-- Snapshot: a terminal running tmux itself keeps its session and its folder
-- Linux packages require libXtst, which the macros load on X11
-- Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`
-- Windows: the console reads and writes UTF-8
-
----
-
-## [1.1.0]
+## [v1.1.0] - 2026-12-25
 
 ### Added
 - HTML documentation: technical page and project graph
@@ -46,11 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `record.stop_key` in the settings, `ctrl+alt+end` by default
 - Windows: packages and a zip, start-up entries of the Run keys and Startup folders
 - Placing, closing, snapshots and macros on X11, Sway and Windows
+- Windows: `xscene-windows-x64-setup.exe` (every user) and `install.ps1` in the zip (one user)
+- Windows: both refuse a folder holding something else, their removal deletes only what they installed
+- CI: the setup is installed, run and uninstalled on Windows before anything is published
 
 ### Changed
-- Requires libx 0.7.0: its `x::term::KeyParser` keeps the answers of the terminal out of a recording
+- Requires libx 0.8.0: its `x::term::KeyParser` keeps the answers of the terminal out of a recording
+- An error is printed as `xscene: <what>`
+- Windows zip: every dll is computed and checked, the Qt plugins and the licence texts are in it
+- Windows: an update removes the files only the former version had, the start-up entries stay
 
 ### Fixed
+- On X11, `--doctor`, a macro and `record --global` no longer crash when `xscene` ends.
+- A crash at start, seen on Windows
+- Snapshot: a terminal running tmux itself keeps its session and its folder
+- Linux packages require libXtst, which the macros load on X11
+- Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`
+- Windows: the console reads and writes UTF-8
 - `record`: text typed with the echo of the terminal off is never kept, a `secret:` step replaces it
 - `record`: the answers of the terminal (position, colour, device, focus, mouse) are not steps
 - `record --global`: the steps are editable before saving, with a warning about passwords

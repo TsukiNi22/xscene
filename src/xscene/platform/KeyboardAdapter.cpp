@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/platform/KeyboardAdapter.hpp"
+#include "xscene/platform/keep_loaded.hpp"
 #include "xscene/core/macro/Step.hpp"
 #include <x/desktop/input/keymap.hpp>
 #include <string_view>
@@ -47,6 +48,7 @@ _nodiscard bool xscene::platform::KeyboardAdapter::available(void)
     if (!this->_tried) {
         x::desktop::InjectorOptions options;
         options.name = "xscene";
+        xscene::platform::keep_loaded("libXtst.so.6"); // XTest
         this->_injector = x::desktop::create_injector(options, this->_error);
         this->_tried = true;
     }

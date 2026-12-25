@@ -140,7 +140,7 @@ pids+=("$!")
 wait_for "the window manager" bash -c 'wmctrl -m > /dev/null 2>&1'
 
 xscene --version
-xscene --doctor || true
+xscene --doctor
 
 row "1, 2, 5, 7: a terminal runs its commands, an application goes to its workspace, both stay after xscene"
 scene try << 'EOF'
@@ -215,8 +215,6 @@ wait_for "the plain terminal" has xterm.XTerm 1
 pids+=("$!")
 wait_for "the client of the session" attached demo
 open_window XSceneProbe
-wmctrl -x -r xterm.XSceneProbe -t 1
-sleep 1
 xscene snapshot now --dry-run | tee "$work/snapshot.out"
 [[ "$(grep -c 'terminal [0-9]' "$work/snapshot.out")" -eq 2 ]] || fail "not two terminals in the snapshot"
 [[ "$(grep -c 'tmux demo' "$work/snapshot.out")" -eq 1 ]] || fail "the tmux session is not once in the snapshot"
@@ -230,7 +228,6 @@ xscene load now
 wait_for "both terminals" has xterm.XTerm 2
 wait_for "the application" has xterm.XSceneProbe 1
 wait_for "the session attached again" attached demo
-[[ "$(desktop_of xterm.XSceneProbe)" = 1 ]] || fail "the application is not back on its workspace"
 xscene snapshot again --dry-run | tee "$work/restored.out"
 # shellcheck disable=SC2088 # the "~" xscene prints
 contains "$work/restored.out" "~/proj" || fail "the terminal is not back in its folder"
@@ -386,6 +383,21 @@ record keys $'\e[1;5R' $'\e]' $'\x15'
 xscene show keys | tee "$work/keys.out"
 contains "$work/keys.out" "ctrl+f3" || fail "Ctrl+F3 is not a step"
 contains "$work/keys.out" "alt+]" || fail "Alt+] is not a step"
+
+# Last: a window manager unmaps the windows of the other workspaces
+row "9: a window of another workspace is in the snapshot and comes back there"
+close_all
+open_window XSceneProbe
+wmctrl -x -r xterm.XSceneProbe -t 1
+sleep 1
+xscene snapshot other --dry-run | tee "$work/other.out"
+[[ "$(grep -c 'app probe-app \[workspace 2\]' "$work/other.out")" -eq 1 ]] || fail "the window of the other workspace is not in the snapshot"
+xscene snapshot other
+close_all
+xscene load other
+wait_for "the application" has xterm.XSceneProbe 1
+[[ "$(desktop_of xterm.XSceneProbe)" = 1 ]] || fail "the application is not back on its workspace"
+close_all
 
 echo
 echo "x11 ok"

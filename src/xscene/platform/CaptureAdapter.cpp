@@ -21,11 +21,13 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/platform/CaptureAdapter.hpp"
+#include "xscene/platform/keep_loaded.hpp"
 #include <optional>
 
 _nodiscard bool xscene::platform::CaptureAdapter::available(void)
 {
     if (!this->_tried) {
+        xscene::platform::keep_loaded("libXi.so.6"); // XInput
         this->_capture = x::desktop::create_capture(this->_error);
         this->_tried = true;
     }
