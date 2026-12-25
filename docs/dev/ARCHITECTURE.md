@@ -26,4 +26,5 @@ xscene/
 | `desktop` (window, input, clipboard) | most of `platform/`, macro replay |
 | `term` | recording in a terminal, TUI |
 | `app` (autostart, single instance) | part of `startup/` |
+| `app` (`run_main`, `join`, `shell_quote`) | entry point, listed values, the shell line of a pane |
 | `ui`, `suite` | theme, packaging |
