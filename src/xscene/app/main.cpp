@@ -18,7 +18,6 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
-#define _Exception
 #define _Attribute
 #ifdef _WIN32
     #ifndef WIN32_LEAN_AND_MEAN
@@ -27,8 +26,7 @@ File Description:
 #endif
 #include <utils/utils.hpp>
 #include "xscene/app/Xscene.hpp"
-#include <exception>
-#include <iostream>
+#include <x/app/run.hpp>
 #ifdef _WIN32
     #include <windows.h>
 #endif
@@ -43,17 +41,10 @@ _cold int main(int argc, char* argv[])
     // Init core class ...
     xscene::Xscene core;
 
-    try {
-        // Call to the main endpoint
+    // Call to the main endpoint, what it throws is printed
+    return x::app::run_main("xscene", [&] {
         core.init(argc, argv);
         core.run();
-    } catch (const utils::exception::IException& e) { // Custom error
-        if (e.isNone() && e.getCode() == utils::exception::InternalCode::Exit) return OK; // Exit - no error
-        std::cerr << e.formated() << std::endl;
-        return KO;
-    } catch (const std::exception& e) { // Standard error
-        std::cerr << e.what() << std::endl;
-        return KO;
-    }
-    return core.exit();
+        return core.exit();
+    });
 }

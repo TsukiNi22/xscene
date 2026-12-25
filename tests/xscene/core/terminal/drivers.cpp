@@ -54,7 +54,7 @@ TEST(Drivers, TheShellStaysOpenAfterTheLines)
 
     ASSERT_EQ(command.size(), 4U);
     EXPECT_EQ(command[0], "/bin/zsh");
-    EXPECT_EQ(command[3], "cd x\nmake\nexec '/bin/zsh'");
+    EXPECT_EQ(command[3], "cd x\nmake\nexec /bin/zsh");
 }
 
 TEST(Drivers, TheShellPathIsQuoted)

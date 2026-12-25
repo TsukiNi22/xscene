@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xscene/core/terminal/drivers.hpp"
+#include <x/app/text.hpp>
 #include <string_view>
 #include <string>
 #include <vector>
@@ -78,18 +79,6 @@ std::vector<std::string> xscene::terminal::driver_argv(const xscene::terminal::D
     return argv;
 }
 
-// Single quotes of a POSIX shell, also read by fish
-static std::string quote(const std::string& text)
-{
-    std::string quoted = "'";
-
-    for (const char c: text) {
-        if (c == '\'') quoted += "'\\''";
-        else quoted += c;
-    }
-    return quoted + "'";
-}
-
 std::vector<std::string> xscene::terminal::pane_command(const std::string& shell, const std::vector<std::string>& run, const bool windows)
 {
     std::string script;
@@ -104,7 +93,7 @@ std::vector<std::string> xscene::terminal::pane_command(const std::string& shell
     for (const std::string& line: run)
         script += line + "\n";
     // Interactive: the commands see the aliases and the PATH of the user
-    return {shell, "-i", "-c", script + "exec " + quote(shell)};
+    return {shell, "-i", "-c", script + "exec " + x::app::shell_quote(shell)};
 }
 
 const xscene::terminal::Driver* xscene::terminal::choose_driver(const std::vector<std::string>& wanted, const x::desktop::Compositor compositor, const xscene::system::ILauncher& launcher)

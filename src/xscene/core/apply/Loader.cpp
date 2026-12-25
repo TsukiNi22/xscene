@@ -24,6 +24,7 @@ File Description:
 #include "xscene/core/system/errors.hpp"
 #include "xscene/core/apply/Loader.hpp"
 #include "xscene/core/app/resolve.hpp"
+#include <x/app/text.hpp>
 #include <algorithm>
 #include <optional>
 #include <utility>
@@ -94,15 +95,6 @@ static bool awaited(const xscene::scene::Scene& scene, const std::string& after)
     return std::ranges::any_of(scene.macros, [&after](const xscene::scene::Macro& macro) {return macro.after == after;});
 }
 
-static std::string join(const std::vector<std::string>& parts)
-{
-    std::string text;
-
-    for (const std::string& part: parts)
-        text += (text.empty() ? "" : ", ") + part;
-    return text;
-}
-
 void xscene::apply::Loader::terminal_(const xscene::scene::Scene& scene, const std::size_t index, const bool dryRun, xscene::apply::LoadReport& report)
 {
     const xscene::scene::Terminal& terminal = scene.terminals[index];
@@ -114,7 +106,7 @@ void xscene::apply::Loader::terminal_(const xscene::scene::Scene& scene, const s
     if (dryRun) {
         if (!plan.session.empty()) notes.insert(notes.begin(), "tmux session " + plan.session);
         notes.insert(notes.begin(), plan.windows.front().app);
-        return this->report_(report, {label, xscene::apply::ItemStatus::Planned, join(notes)});
+        return this->report_(report, {label, xscene::apply::ItemStatus::Planned, x::app::join(notes, ", ")});
     }
 
     const std::set<std::uint64_t> before = this->windows_();
@@ -136,7 +128,7 @@ void xscene::apply::Loader::terminal_(const xscene::scene::Scene& scene, const s
         this->_pending.push_back({report.opened.size(), {{plan.windows[i].app}, {result.pids[i]}, plan.windows[i].title}, before});
     if (!opened.windows.empty()) this->_items.insert_or_assign("terminal:" + std::to_string(index + 1), opened.windows.front());
     report.opened.push_back(std::move(opened));
-    this->report_(report, {label, xscene::apply::ItemStatus::Done, join(notes)});
+    this->report_(report, {label, xscene::apply::ItemStatus::Done, x::app::join(notes, ", ")});
 }
 
 void xscene::apply::Loader::app_(const xscene::scene::App& app, const bool needWindow, const bool dryRun, xscene::apply::LoadReport& report)
@@ -146,7 +138,7 @@ void xscene::apply::Loader::app_(const xscene::scene::App& app, const bool needW
     const bool desktop = this->_context.desktop.available();
 
     if (!plan.error.empty()) return this->report_(report, {label, xscene::apply::ItemStatus::Failed, plan.error});
-    if (dryRun) return this->report_(report, {label, xscene::apply::ItemStatus::Planned, join(plan.launches.front().argv)});
+    if (dryRun) return this->report_(report, {label, xscene::apply::ItemStatus::Planned, x::app::join(plan.launches.front().argv, ", ")});
 
     // Nothing to open in it and already there: only its place is applied
     if (desktop && app.urls.empty() && app.files.empty() && app.args.empty()) {
@@ -207,7 +199,7 @@ void xscene::apply::Loader::after_(const xscene::scene::Scene& scene, const std:
     for (const xscene::scene::Macro& macro: scene.macros) {
         if (macro.after != after) continue;
         const std::string label = "macro " + (macro.name.empty() ? "of " + after : macro.name);
-        if (dryRun) this->report_(report, {label, xscene::apply::ItemStatus::Planned, join(macro.keys)});
+        if (dryRun) this->report_(report, {label, xscene::apply::ItemStatus::Planned, x::app::join(macro.keys, ", ")});
         else if (!this->_macros) this->report_(report, {label, xscene::apply::ItemStatus::Skipped, "macros cannot be run here"});
         else {
             const auto item = this->_items.find(after);
