@@ -2,6 +2,13 @@
 
 What the unit tests cannot reach: the real desktop, terminals and programs.
 
+The CI runs a part of this list:
+
+- virtual X11 with openbox, installed package (`scripts/smoke_x11.sh`): 1-4, 7-10, 17-20, 24, 25, 27, 33, 35, 41, and the X11 half of 43 and 44. It covers only a part of 5, 16, 21, 23, 29, 31, 32 and 39.
+- real Windows (`scripts/smoke_windows.ps1`): 45 and 48.
+
+The real desktops, logins and devices stay by hand.
+
 ## Terminals and apps
 1. `xscene new try`, add a terminal with `run = ["echo ok"]` and an app, then `xscene load try`.
 2. The terminal opens in its folder, `ok` is printed, the app starts.

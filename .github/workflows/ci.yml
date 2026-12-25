@@ -119,17 +119,28 @@ jobs:
         shell: pwsh
         timeout-minutes: 5
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           $gdb = (Get-Command gdb -ErrorAction SilentlyContinue).Source
           if (-not $gdb) { $gdb = "C:\mingw64\bin\gdb.exe" }
-          Expand-Archive dist/xscene-windows-x64.zip -DestinationPath "$env:RUNNER_TEMP\trace"
-          $program = "$env:RUNNER_TEMP\trace\xscene-windows-x64\xscene.exe"
-          Copy-Item symbols/xscene.exe $program -Force
-          foreach ($case in "plain", "é x") {
-              $env:XSCENE_HOME = "$env:RUNNER_TEMP\trace $case"
-              foreach ($command in @("list"), @("new", "work")) {
-                  Write-Host "--- $case : $command"
-                  & $gdb -batch -ex run -ex bt --args $program @command
+          $program = "$env:ProgramFiles\xscene\xscene.exe"
+          Write-Host "--- reports of Windows"
+          Get-WinEvent -FilterHashtable @{LogName = "Application"; ProviderName = "Application Error"} -MaxEvents 4 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Message }
+          Write-Host "--- left by the test"
+          Get-ChildItem (Join-Path $env:TEMP "xscene smoke é") -Recurse -Name -ErrorAction SilentlyContinue
+          $case = 0
+          foreach ($root in $env:TEMP, $env:RUNNER_TEMP) {
+              foreach ($name in "plain", "é x") {
+                  $env:XSCENE_HOME = Join-Path $root "trace $((++$case)) $name"
+                  & $program new work
+                  Write-Host "--- installed, $env:XSCENE_HOME : $LASTEXITCODE"
               }
+          }
+          Copy-Item symbols/xscene.exe $program -Force
+          $env:_NO_DEBUG_HEAP = "1"
+          foreach ($name in "plain", "é x") {
+              $env:XSCENE_HOME = Join-Path $env:TEMP "trace gdb $name"
+              Write-Host "--- gdb, $env:XSCENE_HOME"
+              & $gdb -batch -ex run -ex bt --args $program new work
           }
           exit 0
 
@@ -146,6 +157,51 @@ jobs:
       mingw-dependencies: mingw64-libx mingw64-libx-dev mingw64-libx-op mingw64-openssl mingw64-qt6-qtbase
       mingw-packages: mingw64-xscene
     secrets: inherit
+
+  # The checks of docs/dev/MANUAL-TESTS.md which need a desktop: the built packages on a virtual X11 with openbox
+  desktop:
+    needs: packages
+    if: ${{ !cancelled() && needs.packages.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: fedora:44
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install git
+        run: dnf install -y git
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Checkout the CI scripts
+        uses: actions/checkout@v5
+        with:
+          repository: TsukiNi22/libx
+          ref: v0.8.0
+          path: .libx
+
+      - name: Download the packages
+        uses: actions/download-artifact@v7
+        with:
+          name: linux-packages-rpm
+          path: .packages
+
+      # libXtst is not named here: the package has to require it
+      - name: Install the packages and a desktop
+        run: |
+          set -euo pipefail
+          bash .libx/ci/scripts/add-package-source.sh
+          dnf install -y .packages/*.rpm xorg-x11-server-Xvfb openbox xterm xorg-x11-fonts-misc tmux wmctrl xdotool expect setxkbmap procps-ng
+
+      - name: Run the desktop checks
+        run: bash scripts/smoke_x11.sh
+        timeout-minutes: 10
 
   release:
     needs: packages

@@ -7,7 +7,8 @@ File Name:
 
 File Description:
 ##  Test of the setup on a real Windows (CI): silent install, --version, --help, a scene written and read in a path
-##  with a space and an accent, the window opens and closes, silent uninstall, nothing left. Files of the user in the
+##  with a space and an accent, a start-up entry disabled and put back, the window opens and closes (setup and zip),
+##  silent uninstall, nothing left. Files of the user in the
 ##  install folder are never deleted (setup and zip), and a folder in use is refused
 #>
 [CmdletBinding()]
@@ -24,6 +25,15 @@ $entries = "xscene", "xscene-login"
 function Run([string[]]$Arguments) {
     & $exe @Arguments
     if ($LASTEXITCODE -ne 0) { throw "xscene $Arguments failed ($LASTEXITCODE)" }
+}
+
+# The window: still there after a few seconds (a missing dll or plugin ends it at once)
+function Window([string]$Program) {
+    $window = Start-Process -FilePath $Program -ArgumentList "--gui" -PassThru
+    Start-Sleep -Seconds 8
+    if ($window.HasExited) { throw "the window of $Program closed by itself ($($window.ExitCode))" }
+    Stop-Process -Id $window.Id -Force
+    $window.WaitForExit()
 }
 
 function InPath() {
@@ -76,6 +86,10 @@ $prefix = Join-Path $env:TEMP "xscene zip é"
 & $script -Zip $zip -Prefix $prefix
 & (Join-Path $prefix "xscene.exe") "--version"
 if ($LASTEXITCODE -ne 0) { throw "the program of the zip failed ($LASTEXITCODE)" }
+$env:XSCENE_HOME = Join-Path $env:TEMP "xscene zip home"
+Window (Join-Path $prefix "xscene.exe")
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $env:XSCENE_HOME
+Remove-Item Env:XSCENE_HOME
 Foreign (Join-Path $prefix "keep.txt")
 # An update removes what only the former version had
 Set-Content -LiteralPath (Join-Path $prefix "former.dll") -Value "of a former version"
@@ -102,6 +116,20 @@ if (((& $exe "list") -join "`n") -notmatch "work") { throw "the scene is not lis
 Run "show", "work"
 Run "load", "work", "--dry-run" # nothing is opened
 
+# A start-up entry disabled as the Task Manager does it (an odd first byte), then put back
+$approved = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+$probe = "smoke-probe"
+function State() {
+    if (-not (Test-Path $approved)) { return $null }
+    return (Get-ItemProperty $approved).$probe
+}
+Set-ItemProperty -Path $runKey -Name $probe -Value "cmd.exe /c exit"
+Run "startup", "disable", $probe
+if (((State) -eq $null) -or (((State)[0] -band 1) -ne 1)) { throw "not disabled for the Task Manager: $(State)" }
+Run "startup", "restore"
+if ((State) -ne $null -and ((State)[0] -band 1) -ne 0) { throw "not put back: $(State)" }
+Remove-ItemProperty -Path $runKey -Name $probe
+
 # Start-up entries of the user, removed by the uninstaller
 Run "auto", "on"
 Run "login", "on"
@@ -110,12 +138,7 @@ Install # an update over the installed copy keeps them
 if ((Entries).Count -ne $entries.Count) { throw "start-up entries lost by the update: $(Entries)" }
 if (-not (InPath)) { throw "not in the PATH after the update: $folder" }
 
-# The window: still there after a few seconds (a missing dll or plugin ends it at once)
-$window = Start-Process -FilePath $exe -ArgumentList "--gui" -PassThru
-Start-Sleep -Seconds 8
-if ($window.HasExited) { throw "the window closed by itself ($($window.ExitCode))" }
-Stop-Process -Id $window.Id -Force
-$window.WaitForExit()
+Window $exe
 $env:XSCENE_HOME = $previous
 Remove-Item -Recurse -Force $work
 
