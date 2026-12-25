@@ -21,23 +21,11 @@ File Description:
 #include "xscene/ui/gui/MainWindow.hpp"
 #include "xscene/ui/gui/texts.hpp"
 #include "fakes/ManagerBench.hpp"
+#include "fakes/Application.hpp"
 #include <QPlainTextEdit>
 #include <gtest/gtest.h>
-#include <QApplication>
 #include <QListWidget>
 #include <string>
-
-// One application for the whole run, drawn nowhere
-static void start_application(void)
-{
-    static int count = 1;
-    static char name[] = "unit_tests";
-    static char* arguments[] = {name, nullptr};
-
-    if (QApplication::instance() != nullptr) return;
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QApplication application(count, arguments);
-}
 
 static QString details(const xscene::ui::gui::MainWindow& window)
 {
@@ -46,7 +34,7 @@ static QString details(const xscene::ui::gui::MainWindow& window)
 
 TEST(MainWindow, NoSceneSaysHowToMakeOne)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
     const xscene::ui::gui::MainWindow window(bench.manager, xscene::ui::gui::gui_texts(x::design::Language::En));
 
@@ -56,7 +44,7 @@ TEST(MainWindow, NoSceneSaysHowToMakeOne)
 
 TEST(MainWindow, TheScenesAreListedWithWhatTheyDo)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
 
     bench.manager.create("work");
@@ -72,7 +60,7 @@ TEST(MainWindow, TheScenesAreListedWithWhatTheyDo)
 
 TEST(MainWindow, AnInvalidSceneStaysListed)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
 
     bench.manager.create("work");

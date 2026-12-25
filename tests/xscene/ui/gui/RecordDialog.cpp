@@ -22,26 +22,14 @@ File Description:
 #include <utils/utils.hpp>
 #include "xscene/ui/gui/RecordDialog.hpp"
 #include "xscene/ui/gui/texts.hpp"
+#include "fakes/Application.hpp"
 #include "fakes/Fakes.hpp"
 #include <QPlainTextEdit>
 #include <gtest/gtest.h>
-#include <QApplication>
 #include <QPushButton>
 #include <QLabel>
 #include <string>
 #include <vector>
-
-// The application of the window tests, started by the first one
-static void start_application(void)
-{
-    static int count = 1;
-    static char name[] = "unit_tests";
-    static char* arguments[] = {name, nullptr};
-
-    if (QApplication::instance() != nullptr) return;
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QApplication application(count, arguments);
-}
 
 static QPushButton* button(const QDialog& dialog, const std::string& text)
 {
@@ -60,7 +48,7 @@ static bool shows(const QDialog& dialog, const std::string& text)
 
 TEST(RecordDialog, APasswordIsLeftOutAndTheStepsAreReviewed)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::FakeCapture capture;
     xscene::testing::FakeDesktop desktop;
     xscene::macro::Recorder recorder("work.open");
@@ -87,7 +75,7 @@ TEST(RecordDialog, APasswordIsLeftOutAndTheStepsAreReviewed)
 
 TEST(RecordDialog, TheStepsAreEditedBeforeTheyAreSaved)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::FakeCapture capture;
     xscene::testing::FakeDesktop desktop;
     xscene::macro::Recorder recorder("work.open");

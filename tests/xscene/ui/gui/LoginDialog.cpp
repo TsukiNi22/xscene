@@ -21,22 +21,10 @@ File Description:
 #include "xscene/ui/gui/LoginDialog.hpp"
 #include "xscene/ui/gui/texts.hpp"
 #include "fakes/ManagerBench.hpp"
+#include "fakes/Application.hpp"
 #include <gtest/gtest.h>
-#include <QApplication>
 #include <QPushButton>
 #include <string>
-
-// The application of the window tests, started by the first one
-static void start_application(void)
-{
-    static int count = 1;
-    static char name[] = "unit_tests";
-    static char* arguments[] = {name, nullptr};
-
-    if (QApplication::instance() != nullptr) return;
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QApplication application(count, arguments);
-}
 
 static QPushButton* button(const QDialog& dialog, const std::string& text)
 {
@@ -47,7 +35,7 @@ static QPushButton* button(const QDialog& dialog, const std::string& text)
 
 TEST(LoginDialog, EnterCancelsAndOnlyTheClickClosesNow)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
     const x::design::Texts texts = xscene::ui::gui::gui_texts(x::design::Language::En);
     xscene::ui::gui::LoginDialog dialog(bench.manager, texts, nullptr);
@@ -66,7 +54,7 @@ TEST(LoginDialog, EnterCancelsAndOnlyTheClickClosesNow)
 
 TEST(LoginDialog, CancelledFromAnotherProcess)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
     xscene::ui::gui::LoginDialog dialog(bench.manager, xscene::ui::gui::gui_texts(x::design::Language::En), nullptr);
 

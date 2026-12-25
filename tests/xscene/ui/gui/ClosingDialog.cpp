@@ -21,22 +21,10 @@ File Description:
 #include "xscene/ui/gui/ClosingDialog.hpp"
 #include "xscene/ui/gui/texts.hpp"
 #include "fakes/ManagerBench.hpp"
+#include "fakes/Application.hpp"
 #include <gtest/gtest.h>
-#include <QApplication>
 #include <QPushButton>
 #include <string>
-
-// The application of the window tests, started by the first one
-static void start_application(void)
-{
-    static int count = 1;
-    static char name[] = "unit_tests";
-    static char* arguments[] = {name, nullptr};
-
-    if (QApplication::instance() != nullptr) return;
-    qputenv("QT_QPA_PLATFORM", "offscreen");
-    static QApplication application(count, arguments);
-}
 
 static QPushButton* button(const QDialog& dialog, const QString& text)
 {
@@ -47,7 +35,7 @@ static QPushButton* button(const QDialog& dialog, const QString& text)
 
 TEST(ClosingDialog, ClosesItselfOnceEverythingIsGone)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
 
     (void)bench.desktop.open("browser", 40);
@@ -62,7 +50,7 @@ TEST(ClosingDialog, ClosesItselfOnceEverythingIsGone)
 
 TEST(ClosingDialog, KillsOnlyOnForce)
 {
-    start_application();
+    xscene::testing::start_application();
     xscene::testing::ManagerBench bench;
 
     bench.processes.add(40, 1, "browser");

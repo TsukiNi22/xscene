@@ -88,6 +88,7 @@ set(SRC
 # Ui (sub-part: gui)
 if(XSCENE_GUI)
     list(APPEND SRC
+        fakes/Application.cpp
         xscene/ui/gui/texts.cpp
         xscene/ui/gui/MainWindow.cpp
         xscene/ui/gui/ClosingDialog.cpp
