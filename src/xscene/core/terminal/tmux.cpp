@@ -25,8 +25,11 @@ File Description:
 #include "xscene/core/scene/folders.hpp"
 #include <string_view>
 #include <filesystem>
+#include <cstddef>
 #include <string>
 #include <vector>
+
+static constexpr std::size_t LINE_LIMIT = 4095; // bytes a terminal keeps of a line nobody reads yet
 
 std::string xscene::terminal::session_name(std::string_view scene, const std::size_t index)
 {
@@ -41,6 +44,9 @@ std::string xscene::terminal::session_name(std::string_view scene, const std::si
 // Run tmux and give what it wrote, throw when it fails
 static std::string tmux(xscene::system::ILauncher& launcher, std::vector<std::string> arguments)
 {
+    // tmux reads an argument ending with ';' as the end of a command, and "\;" there as ';' itself
+    for (std::string& argument: arguments)
+        if (argument.ends_with(';')) argument.insert(argument.size() - 1, 1, '\\');
     arguments.insert(arguments.begin(), "tmux");
     const xscene::system::RunResult result = launcher.run({arguments, "", {}});
 
@@ -71,6 +77,10 @@ std::vector<std::string> xscene::terminal::attach_command(const std::string& ses
 static void type_lines(xscene::system::ILauncher& launcher, const std::string& pane, const std::vector<std::string>& lines)
 {
     for (const std::string& line: lines) {
+        // A shell still starting leaves the line to the terminal, which cuts a longer one without a word
+        if (line.size() > LINE_LIMIT)
+            throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
+                "a command of " + std::to_string(line.size()) + " bytes would be cut by the terminal (" + std::to_string(LINE_LIMIT) + " at most): put it in a script");
         (void)tmux(launcher, {"send-keys", "-t", pane, "-l", "--", line});
         (void)tmux(launcher, {"send-keys", "-t", pane, "Enter"});
     }

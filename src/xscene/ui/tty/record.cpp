@@ -168,6 +168,34 @@ class Relay {
                 this->_recorder.drop();
             this->_recorder.key(step_name(key));
         }
+        // A pasted run of characters: hidden or concealed as typed ones are, the prompt looked at once
+        void run_(std::string& run, const bool hidden)
+        {
+            if (run.empty()) return;
+            if (hidden) this->_recorder.drop();
+            else if (this->_reads == 0 && xscene::ui::tty::asks_secret(this->_output)) this->_recorder.conceal();
+            this->_recorder.text(run);
+            run.clear();
+        }
+        // What is pasted is recorded as what is typed, its lines and tabs are keys. True: it ends a line
+        bool paste_(std::string_view pasted, const bool hidden)
+        {
+            std::string run;
+            bool line = false;
+            for (std::size_t i = 0; i < pasted.size();) {
+                const char32_t c = x::term::decode_utf8(pasted, i); // a broken byte is not kept as it is: the file stays UTF-8
+                if (c == U'\r' || c == U'\n' || c == U'\t') {
+                    this->run_(run, hidden);
+                    if (c == U'\r' && i < pasted.size() && pasted[i] == '\n') ++i;
+                    this->key_({.code = c == U'\t' ? x::term::KeyCode::Tab : x::term::KeyCode::Enter}, hidden);
+                    line = line || c != U'\t';
+                } else if (c >= 0x20 && (c < 0x7F || c > 0x9F)) {
+                    x::term::encode_utf8(c, run);
+                }
+            }
+            this->run_(run, hidden);
+            return line;
+        }
     public:
         // ---------- Pre-Function -------- //
         bool output(void); // false: the shell is gone
@@ -210,10 +238,16 @@ void Relay::events(const std::vector<x::term::Event>& events, const bool hidden)
 
     for (const x::term::Event& event: events) {
         const x::term::Key* key = std::get_if<x::term::Key>(&event);
-        if (key == nullptr) continue;
+        const x::term::Paste* paste = std::get_if<x::term::Paste>(&event);
+        if (key == nullptr && paste == nullptr) continue;
         if (this->_started) this->_recorder.pause(std::chrono::duration_cast<std::chrono::milliseconds>(this->_now() - this->_last));
         this->_started = true;
         this->_last = this->_now();
+        if (paste != nullptr) {
+            line = this->paste_(paste->text, hidden) || line;
+            characters = true;
+            continue;
+        }
         this->key_(*key, hidden);
         if (key->code == x::term::KeyCode::Char && !key->ctrl && !key->alt) characters = true;
         if (key->code == x::term::KeyCode::Enter) line = true;

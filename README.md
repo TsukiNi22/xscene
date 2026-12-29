@@ -44,7 +44,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | CMake | 3.20 | `cmake` | `cmake` |
 | Clang | C++20 | `clang` | `clang` |
 | libutils | 5.0 | `libutils` | `libutils` |
-| libx | 0.8 | `libx libx-ui-dev` | `libx libx-ui-dev` |
+| libx | 0.8.1 | `libx libx-ui-dev` | `libx libx-ui-dev` |
 | Qt (window, off with `-DXSCENE_GUI=OFF`) | 6.5 | `qt6-qtbase-devel` | `qt6-base-dev` |
 | JSON and TOML headers | - | `json-devel tomlplusplus-devel` | `nlohmann-json3-dev libtomlplusplus-dev` |
 
@@ -113,7 +113,7 @@ scripts/bundle_windows.sh --installer   # zip and setup.exe in dist/ (needs make
 
 **Limits on Windows:**
 - Refused: elevated windows, start-up entries of every user, non ASCII entry names.
-- Terminal passwords are found by their prompt only; pasted text is not recorded.
+- Terminal passwords are found by their prompt only.
 - `secret:` steps are not played: no keyring is read.
 - `wt` and `tmux` are used only when installed; neither is shipped.
 

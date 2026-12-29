@@ -24,6 +24,7 @@ File Description:
 #include "xscene/ui/gui/RecordDialog.hpp"
 #include "xscene/core/macro/Step.hpp"
 #include <x/ui/widgets/basics.hpp>
+#include <QTextDocument>
 #include <QStringList>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -72,8 +73,12 @@ void xscene::ui::gui::RecordDialog::review_(void)
 
 void xscene::ui::gui::RecordDialog::save_(void)
 {
-    const QStringList lines = this->_list->toPlainText().split('\n', Qt::SkipEmptyParts);
+    // Not toPlainText(): it writes a no-break space of a text to type as a plain space
+    QString raw = this->_list->document()->toRawText();
     std::vector<std::string> steps;
+
+    raw.replace(QChar::LineSeparator, QChar::ParagraphSeparator);
+    const QStringList lines = raw.split(QChar::ParagraphSeparator, Qt::SkipEmptyParts);
 
     for (const QString& line: lines) {
         if (line.startsWith(HINT) || line.trimmed().isEmpty()) continue;

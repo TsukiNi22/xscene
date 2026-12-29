@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - HTML documentation: technical page and project graph
-- `record <scene>`: typed text becomes a macro, reviewed before saving
+- `record <scene>`: typed and pasted text becomes a macro, reviewed before saving
 - `record --after <item>`: where the macro runs
 - `record --global`: keys of the desktop, in a window (X11, Windows)
 - `record.stop_key` in the settings, `ctrl+alt+end` by default
@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: the setup is installed, run and uninstalled on Windows before anything is published
 
 ### Changed
-- Requires libx 0.8.0: its `x::term::KeyParser` keeps the answers of the terminal out of a recording
+- Requires libx 0.8.1: its `x::term::KeyParser` keeps the answers of the terminal out of a recording
 - An error is printed as `xscene: <what>`
 - Windows zip: every dll is computed and checked, the Qt plugins and the licence texts are in it
 - Windows: an update removes the files only the former version had, the start-up entries stay
@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On X11, `--doctor`, a macro and `record --global` no longer crash when `xscene` ends.
 - A crash at start, seen on Windows
 - Snapshot: a terminal running tmux itself keeps its session and its folder
+- tmux: a command ending with `;` or `\;` is typed as written
+- tmux: a command over 4095 bytes is refused, the terminal would cut it
 - Linux packages require libXtst, which the macros load on X11
 - Windows: a `secret:` step says it is not played there, instead of asking for `secret-tool`
 - Windows: the console reads and writes UTF-8

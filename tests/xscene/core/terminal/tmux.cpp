@@ -99,3 +99,36 @@ TEST(Tmux, ExistsAndAttached)
     EXPECT_TRUE(xscene::terminal::session_attached(launcher, "s"));
     EXPECT_EQ(launcher.ran.front().argv.back(), "=s"); // this session only, not one starting like it
 }
+
+TEST(Tmux, ALineEndingWithASemicolonKeepsIt)
+{
+    xscene::testing::FakeLauncher launcher;
+    xscene::scene::Terminal terminal;
+    int panes = 0;
+
+    terminal.main.pane = {"/w", {"make;", "find . -exec rm {} \\;", ";", "a; b"}};
+    play_tmux(launcher, panes);
+    xscene::terminal::create_session(launcher, "s", terminal, "/home/nobody");
+    // tmux takes the '\' added away, and no other
+    EXPECT_EQ(launcher.ran.at(1).argv.back(), "make\\;");
+    EXPECT_EQ(launcher.ran.at(3).argv.back(), "find . -exec rm {} \\\\;");
+    EXPECT_EQ(launcher.ran.at(5).argv.back(), "\\;");
+    EXPECT_EQ(launcher.ran.at(7).argv.back(), "a; b");
+}
+
+TEST(Tmux, ALineTheTerminalWouldCutIsRefused)
+{
+    xscene::testing::FakeLauncher launcher;
+    xscene::scene::Terminal terminal;
+    int panes = 0;
+
+    terminal.main.pane = {"/w", {std::string(4095, 'x')}};
+    play_tmux(launcher, panes);
+    xscene::terminal::create_session(launcher, "s", terminal, "/home/nobody");
+    EXPECT_EQ(launcher.ran.at(1).argv.back(), std::string(4095, 'x'));
+
+    terminal.main.pane = {"/w", {std::string(4096, 'x')}};
+    launcher.ran.clear();
+    EXPECT_THROW(xscene::terminal::create_session(launcher, "s", terminal, "/home/nobody"), utils::exception::IException);
+    EXPECT_EQ(actions(launcher), (std::vector<std::string>{"new-session", "kill-session"}));
+}

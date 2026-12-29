@@ -107,3 +107,29 @@ TEST(RecordDialog, TheStepsAreEditedBeforeTheyAreSaved)
     EXPECT_EQ(dialog.result(), QDialog::Accepted);
     EXPECT_EQ(dialog.steps(), (std::vector<std::string>{"secret:work.open.password1", "enter"}));
 }
+
+// No-break spaces, accents, the euro sign and characters outside the first plane are saved as typed
+TEST(RecordDialog, AReviewedTextIsSavedCharacterForCharacter)
+{
+    xscene::testing::start_application();
+    xscene::testing::FakeCapture capture;
+    xscene::testing::FakeDesktop desktop;
+    xscene::macro::Recorder recorder("work.open");
+    xscene::macro::GlobalRecording recording(capture, desktop, recorder, "ctrl+alt+end");
+    const x::design::Texts texts = xscene::ui::gui::gui_texts(x::design::Language::En);
+    xscene::ui::gui::RecordDialog dialog(recording, recorder, texts, "ctrl+alt+end", nullptr);
+    QPushButton* stop = button(dialog, texts.get("gui.record.stop"));
+    QPushButton* save = button(dialog, texts.get("gui.record.save"));
+    QPlainTextEdit* list = dialog.findChild<QPlainTextEdit*>();
+    const std::string text = "text:12\u00a0000\u202f\u20ac \u00e9 e\u0301 \U0001F468\u200d\U0001F469 ";
+
+    ASSERT_NE(stop, nullptr);
+    ASSERT_NE(save, nullptr);
+    ASSERT_NE(list, nullptr);
+    capture.keys = {{"KeyS", "s"}};
+    stop->click();
+    list->setPlainText(QString::fromStdString(text + "\nenter\n"));
+    save->click();
+    EXPECT_EQ(dialog.result(), QDialog::Accepted);
+    EXPECT_EQ(dialog.steps(), (std::vector<std::string>{text, "enter"}));
+}

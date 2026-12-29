@@ -165,6 +165,50 @@ TEST(TerminalRecording, WhatWasTypedAheadOfAPasswordIsNotKept)
     EXPECT_EQ(recording.run({"h", "u", "n", "\r", "\x1d"}), (std::vector<std::string>{"secret:s.password1", "enter"}));
 }
 
+// A bracketed paste, as a shell asks for it
+static std::string pasted(const std::string& text)
+{
+    return "\x1b[200~" + text + "\x1b[201~"; // xstyle: ignore LU-ANSI (input of the test)
+}
+
+TEST(TerminalRecording, WhatIsPastedIsRecordedWhole)
+{
+    Recording recording;
+    std::string text = "é € 👨‍👩‍👧 e\u0301 \"quoted\" \\ ";
+    while (text.size() < 100'000) text += "all of it, ";
+
+    EXPECT_EQ(recording.run({pasted(text), "\r", "\x1d"}), (std::vector<std::string>{"text:" + text, "enter"}));
+    EXPECT_EQ(recording.pty.written, pasted(text) + "\r");
+}
+
+TEST(TerminalRecording, APasteCutAtEveryByteStaysWhole)
+{
+    const std::string bytes = pasted("é€😀") + "é€😀";
+
+    for (std::size_t at = 1; at < bytes.size(); ++at) {
+        Recording recording;
+
+        EXPECT_EQ(recording.run({bytes.substr(0, at), bytes.substr(at), "\x1d"}), (std::vector<std::string>{"text:é€😀é€😀"})) << at;
+    }
+}
+
+TEST(TerminalRecording, TheLinesOfAPasteAreLines)
+{
+    Recording recording;
+
+    EXPECT_EQ(recording.run({pasted("a\rb\r\nc\td\n"), "\x1d"}),
+        (std::vector<std::string>{"text:a", "enter", "text:b", "enter", "text:c", "tab", "text:d", "enter"}));
+}
+
+TEST(TerminalRecording, APastedPasswordIsNotKept)
+{
+    Recording recording;
+    recording.pty.answers = {{"\r\nPassword: ", false}};
+
+    EXPECT_EQ(recording.run({"su", "\r", pasted("hunter2"), "\r", "\x1d"}),
+        (std::vector<std::string>{"text:su", "enter", "secret:s.password1", "enter"}));
+}
+
 TEST(TerminalRecording, NamedKeysAndCombinations)
 {
     Recording recording;
