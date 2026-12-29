@@ -24,6 +24,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>             // _nodiscard
     #include "xscene/core/scene/Scene.hpp" // xscene::scene::Scene
+    #include <x/design/Texts.hpp>          // x::design::Language
     #include <string_view>                 // std::string_view
     #include <string>                      // std::string
     #include <vector>                      // std::vector
@@ -35,8 +36,8 @@ namespace xscene::scene { // namespace start
 // Control characters written as \xNN: a scene from elsewhere cannot hide a command from the terminal
 _nodiscard std::string printable(std::string_view text);
 
-// One line per thing the scene opens, runs or types
-_nodiscard std::vector<std::string> describe_scene(const xscene::scene::Scene& scene);
+// One line per thing the scene opens, runs or types, in the words of the interface showing it
+_nodiscard std::vector<std::string> describe_scene(const xscene::scene::Scene& scene, const x::design::Language language = x::design::Language::En);
 
 } // namespace end
 

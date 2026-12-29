@@ -125,6 +125,7 @@ set(SRC_FRONT
     src/xscene/ui/cli/Cli.cpp
 
     ## Ui (sub-part: tty)
+    src/xscene/ui/tty/texts.cpp
     src/xscene/ui/tty/Tty.cpp
     src/xscene/ui/tty/record.cpp
 )

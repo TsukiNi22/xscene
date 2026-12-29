@@ -29,6 +29,7 @@ File Description:
 #include <QString>
 #include <chrono>
 #include <string>
+#include <QFont>
 
 static constexpr int CLOSING_WIDTH = 480;
 static constexpr std::chrono::milliseconds LOOK{300}; // between two looks at what is open
@@ -62,7 +63,10 @@ void xscene::ui::gui::ClosingDialog::build_(void)
     QPushButton* cancel = x::ui::make_button(x::ui::translate(this->_texts, "action.cancel"), x::ui::ButtonKind::Normal, std::nullopt, this);
 
     this->setWindowTitle(QString::fromStdString(this->_texts.get("gui.closing", {{"count", std::to_string(this->_asked)}})));
-    this->_summary = x::ui::make_label(QString(), x::ui::Role::Subtitle, this);
+    this->_summary = x::ui::make_label(QString(), x::ui::Role::Body, this);
+    QFont bold = this->_summary->font();
+    bold.setBold(true);
+    this->_summary->setFont(bold);
     this->_list = x::ui::make_label(QString(), x::ui::Role::Muted, this);
     this->_list->setTextFormat(Qt::PlainText); // a window title is never read as markup
     this->_list->setWordWrap(true);

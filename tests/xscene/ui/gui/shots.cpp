@@ -35,10 +35,14 @@ File Description:
 #include <gtest/gtest.h>
 #include <QApplication>
 #include <QFontMetrics>
+#include <QListWidget>
 #include <QPushButton>
 #include <string_view>
 #include <functional>
+#include <QLineEdit>
+#include <QShortcut>
 #include <QPainter>
+#include <QDialog>
 #include <QImage>
 #include <QTimer>
 #include <string>
@@ -88,6 +92,41 @@ static void click(const std::string& name, QWidget& window, const std::string& t
 
     ASSERT_NE(found, nullptr) << text;
     picture_modal(name, [found] {found->click();});
+}
+
+// What the window shows besides its buttons: a search, an invalid scene, the menu of the list, the keys
+static void states(QWidget& window, const std::string& suffix)
+{
+    QLineEdit* search = window.findChild<QLineEdit*>();
+    QListWidget* list = window.findChild<QListWidget*>();
+
+    ASSERT_NE(search, nullptr);
+    ASSERT_NE(list, nullptr);
+    search->setText("zzz");
+    picture(window, "main-search-none" + suffix);
+    search->setText("project-1");
+    picture(window, "main-search" + suffix);
+    search->clear();
+
+    const QList<QListWidgetItem*> broken = list->findItems("broken", Qt::MatchExactly);
+    ASSERT_FALSE(broken.isEmpty());
+    list->setCurrentItem(broken.front());
+    picture(window, "main-invalid" + suffix);
+    QTimer::singleShot(200, qApp, [suffix] {
+        QWidget* menu = QApplication::activePopupWidget();
+
+        if (menu == nullptr) return;
+        save(menu->grab().toImage(), "menu" + suffix);
+        menu->close();
+    });
+    emit list->customContextMenuRequested(list->visualItemRect(broken.front()).center());
+
+    for (QShortcut* shortcut: window.findChildren<QShortcut*>())
+        if (shortcut->key() == QKeySequence(Qt::Key_F1)) emit shortcut->activated();
+    QDialog* help = window.findChild<QDialog*>();
+    ASSERT_NE(help, nullptr);
+    picture(*help, "shortcuts" + suffix);
+    help->close();
 }
 
 static const char* const WORK = R"(description = "The project of the week: editor, two terminals, the browser on the board"
@@ -147,6 +186,7 @@ static void window_shots(const x::design::Language language, const std::string& 
         click("new-name" + suffix, window, texts.get("gui.new"));
         click("snapshot-name" + suffix, window, texts.get("gui.snapshot"));
         click("delete-confirm" + suffix, window, texts.get("gui.remove"));
+        states(window, suffix);
     }
     {
         xscene::testing::ManagerBench bench;
@@ -261,11 +301,11 @@ static void terminal(xscene::ui::tty::Tty& tty, const x::term::Theme& theme, con
     }
 }
 
-static void terminal_shots(const x::term::Theme& theme, const std::string& suffix)
+static void terminal_shots(const x::term::Theme& theme, const x::design::Language language, const std::string& suffix)
 {
     {
         xscene::testing::ManagerBench bench;
-        xscene::ui::tty::Tty tty(bench.manager, theme);
+        xscene::ui::tty::Tty tty(bench.manager, theme, language);
 
         tty.refresh();
         terminal(tty, theme, "empty" + suffix);
@@ -274,11 +314,16 @@ static void terminal_shots(const x::term::Theme& theme, const std::string& suffi
         xscene::testing::ManagerBench bench;
 
         write_scenes(bench);
-        xscene::ui::tty::Tty tty(bench.manager, theme);
+        xscene::ui::tty::Tty tty(bench.manager, theme, language);
         tty.refresh();
         terminal(tty, theme, "main" + suffix);
         press(tty, {"end"});
         terminal(tty, theme, "last" + suffix);
+        press(tty, {"?"});
+        terminal(tty, theme, "help" + suffix);
+        press(tty, {"escape", "/", "z", "z", "z"});
+        terminal(tty, theme, "search-none" + suffix);
+        press(tty, {"escape"});
         press(tty, {"d"});
         terminal(tty, theme, "delete" + suffix);
         press(tty, {"escape", "n", "n", "e", "w"});
@@ -289,7 +334,7 @@ static void terminal_shots(const x::term::Theme& theme, const std::string& suffi
 
         bench.manager.create("work");
         bench.write("work", WORK);
-        xscene::ui::tty::Tty tty(bench.manager, theme);
+        xscene::ui::tty::Tty tty(bench.manager, theme, language);
         tty.refresh();
         terminal(tty, theme, "unapproved" + suffix);
         press(tty, {"enter"});
@@ -301,7 +346,7 @@ static void terminal_shots(const x::term::Theme& theme, const std::string& suffi
         bench.approved("work", "close_others = true\n\n[[app]]\nid = \"editor\"\n");
         bench.processes.add(40, 1, "browser");
         bench.desktop.kept.insert(bench.desktop.open("browser", 40));
-        xscene::ui::tty::Tty tty(bench.manager, theme);
+        xscene::ui::tty::Tty tty(bench.manager, theme, language);
         tty.refresh();
         press(tty, {"enter"});
         terminal(tty, theme, "close-question" + suffix);
@@ -317,6 +362,8 @@ TEST(Shots, Terminal)
 {
     if (folder().isEmpty()) GTEST_SKIP() << "XSCENE_SHOTS is not set";
     xscene::testing::start_application(); // the fonts
-    terminal_shots(x::term::dark_theme(), "-dark");
-    terminal_shots(x::term::light_theme(), "-light");
+    for (const auto &[language, code]: {std::pair{x::design::Language::En, "-en"}, std::pair{x::design::Language::Fr, "-fr"}}) {
+        terminal_shots(x::term::dark_theme(), language, std::string("-dark") + code);
+        terminal_shots(x::term::light_theme(), language, std::string("-light") + code);
+    }
 }

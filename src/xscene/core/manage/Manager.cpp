@@ -91,7 +91,7 @@ _nodiscard xscene::scene::Scene xscene::manage::Manager::parse_(const std::strin
 _nodiscard xscene::manage::Review xscene::manage::Manager::review_(const std::string& name, const std::string& content) const
 {
     const std::optional<std::string> previous = this->_trust.previous(name);
-    xscene::manage::Review review{name, content, xscene::scene::describe_scene(this->parse_(name, content))};
+    xscene::manage::Review review{name, content, xscene::scene::describe_scene(this->parse_(name, content), this->_options.language)};
 
     review.approved = previous.has_value() && *previous == content;
     review.changed = previous.has_value() && *previous != content;

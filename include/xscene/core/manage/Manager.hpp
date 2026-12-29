@@ -40,6 +40,7 @@ File Description:
     #include <x/app/doctor/Doctor.hpp>            // x::app::Doctor
     #include <x/desktop/session.hpp>              // x::desktop::Compositor
     #include <x/app/environment.hpp>              // x::app::Environment
+    #include <x/design/Texts.hpp>                 // x::design::Language
     #include <filesystem>                         // std::filesystem::path
     #include <functional>                         // std::function
     #include <optional>                           // std::optional
@@ -57,6 +58,7 @@ struct ManagerOptions {
     std::string shell = "/bin/sh"; // of the panes
     x::desktop::Compositor compositor = x::desktop::Compositor::Unknown;
     bool windows = false;
+    x::design::Language language = x::design::Language::En; // of the lines of a review
 };
 
 struct ManagerContext {
@@ -147,6 +149,7 @@ class Manager {
         _nodiscard inline xscene::manage::Review review(const std::string& name) const    {return this->review_(name, this->_store.content(name));};
         _nodiscard inline std::vector<std::string> editorCommand(void) const              {return xscene::manage::editor_command(this->_context.environment, this->_context.launcher, this->_options.windows);};
         inline void approve(const xscene::manage::Review& review) const                   {this->_trust.approve(review.name, review.content);};
+        inline void describeIn(const x::design::Language language)                        {this->_options.language = language;}; // set by a translated interface
         _nodiscard inline std::optional<xscene::scene::Scene> previousSession(void) const {return this->_session.previous(this->_context.processes.boot());};
         _nodiscard inline bool sessionDismissed(void) const                               {return this->_session.dismissed();};
         inline void dismissSession(void) const {this->_session.dismiss();};

@@ -45,6 +45,7 @@ _nodiscard bool xscene::ui::gui::ask_approval(QWidget* parent, const x::design::
 
     for (const std::string& line: review.lines)
         content += QString::fromStdString(line) + u'\n';
+    shown->setObjectName("mono");
     shown->setPlainText(content);
     shown->setReadOnly(true);
     dialog.setWindowTitle(QString::fromStdString(texts.get("gui.review.title", {{"name", review.name}})));

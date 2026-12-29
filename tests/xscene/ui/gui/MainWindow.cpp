@@ -25,11 +25,26 @@ File Description:
 #include <QPlainTextEdit>
 #include <gtest/gtest.h>
 #include <QListWidget>
+#include <QPushButton>
+#include <QLineEdit>
+#include <QLabel>
 #include <string>
 
 static QString details(const xscene::ui::gui::MainWindow& window)
 {
     return window.findChild<QPlainTextEdit*>()->toPlainText();
+}
+
+// A text of a label or a button of the window that is not hidden
+static bool shows(const xscene::ui::gui::MainWindow& window, const QString& text)
+{
+    for (const QWidget* widget: window.findChildren<QWidget*>()) {
+        const QLabel* label = qobject_cast<const QLabel*>(widget);
+        const QPushButton* button = qobject_cast<const QPushButton*>(widget);
+        const QString own = label != nullptr ? label->text() : (button != nullptr ? button->text() : QString());
+        if (own.startsWith(text) && widget->isVisibleTo(&window)) return true;
+    }
+    return false;
 }
 
 TEST(MainWindow, NoSceneSaysHowToMakeOne)
@@ -39,7 +54,9 @@ TEST(MainWindow, NoSceneSaysHowToMakeOne)
     const xscene::ui::gui::MainWindow window(bench.manager, xscene::ui::gui::gui_texts(x::design::Language::En));
 
     EXPECT_TRUE(window.chosen().empty());
-    EXPECT_TRUE(details(window).startsWith("No scene yet"));
+    EXPECT_TRUE(shows(window, "No scene yet"));
+    EXPECT_TRUE(shows(window, "Snapshot what is open")); // a first action is offered
+    EXPECT_TRUE(window.findChild<QPlainTextEdit*>()->parentWidget()->isHidden()); // no empty box
 }
 
 TEST(MainWindow, TheScenesAreListedWithWhatTheyDo)
@@ -69,4 +86,36 @@ TEST(MainWindow, AnInvalidSceneStaysListed)
 
     EXPECT_EQ(window.chosen(), "work");
     EXPECT_FALSE(details(window).isEmpty());
+}
+
+TEST(MainWindow, TheSearchKeepsOnlyTheMatchingScenes)
+{
+    xscene::testing::start_application();
+    xscene::testing::ManagerBench bench;
+
+    bench.manager.create("work");
+    bench.manager.create("zen");
+    const xscene::ui::gui::MainWindow window(bench.manager, xscene::ui::gui::gui_texts(x::design::Language::En));
+    QLineEdit* search = window.findChild<QLineEdit*>();
+
+    search->setText("ZE");
+    EXPECT_EQ(window.chosen(), "zen");
+    search->setText("nothing like it");
+    EXPECT_TRUE(window.chosen().empty());
+    EXPECT_TRUE(shows(window, "No scene matches"));
+    EXPECT_FALSE(shows(window, "Snapshot what is open")); // there are scenes
+    search->clear();
+    EXPECT_FALSE(window.chosen().empty());
+}
+
+TEST(MainWindow, AFrenchWindowDescribesTheSceneInFrench)
+{
+    xscene::testing::start_application();
+    xscene::testing::ManagerBench bench;
+
+    bench.manager.create("work");
+    bench.write("work");
+    const xscene::ui::gui::MainWindow window(bench.manager, xscene::ui::gui::gui_texts(x::design::Language::Fr));
+
+    EXPECT_TRUE(details(window).contains("application editor"));
 }

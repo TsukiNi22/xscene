@@ -34,6 +34,7 @@ File Description:
 #include <chrono>
 #include <string>
 #include <vector>
+#include <QFont>
 
 static constexpr int RECORD_WIDTH = 440;
 static constexpr std::chrono::milliseconds POLL{20};
@@ -105,10 +106,14 @@ void xscene::ui::gui::RecordDialog::build_(void)
     QVBoxLayout* page = new QVBoxLayout(this);
     QHBoxLayout* buttons = new QHBoxLayout();
 
-    this->_state = x::ui::make_label(QString(), x::ui::Role::Subtitle, this);
+    this->_state = x::ui::make_label(QString(), x::ui::Role::Body, this);
     this->_state->setWordWrap(true);
+    QFont bold = this->_state->font();
+    bold.setBold(true);
+    this->_state->setFont(bold);
     this->_warning = x::ui::make_label(x::ui::translate(this->_texts, "gui.record.warning"), x::ui::Role::Muted, this);
     this->_list = new QPlainTextEdit(this);
+    this->_list->setObjectName("mono");
     this->_list->setVisible(false);
     this->_password = x::ui::make_button(x::ui::translate(this->_texts, "gui.record.password"), x::ui::ButtonKind::Normal, std::nullopt, this);
     this->_stop = x::ui::make_button(x::ui::translate(this->_texts, "gui.record.stop"), x::ui::ButtonKind::Primary, std::nullopt, this);

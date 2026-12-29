@@ -20,7 +20,6 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xscene/core/scene/SceneParser.hpp"
 #include "xscene/core/scene/describe.hpp"
 #include <string_view>
 #include <optional>
@@ -38,28 +37,53 @@ _nodiscard static std::string join(const std::vector<std::string>& items, const 
     return joined;
 }
 
-_nodiscard static std::string placement(const xscene::scene::Placement& place)
+// The words around what the scene names, which stays as written
+struct Words {
+    const char* closes;
+    const char* nothing;
+    const char* in;
+    const char* run;
+    const char* tab;
+    const char* right;
+    const char* down;
+    const char* app;
+    const char* workspace;
+    const char* at;
+    const char* after;
+};
+
+static constexpr Words ENGLISH = {
+    "closes the other windows, asked first (kept: ", "nothing more", " in ", "      run: ", "    tab",
+    "    split right", "    split down", "app ", " [workspace ", " [at ", " (after ",
+};
+
+static constexpr Words FRENCH = {
+    "ferme les autres fenêtres, après confirmation (gardées : ", "rien de plus", " dans ", "      lance : ", "    onglet",
+    "    volet à droite", "    volet en bas", "application ", " [espace de travail ", " [à ", " (après ",
+};
+
+_nodiscard static std::string placement(const Words& words, const xscene::scene::Placement& place)
 {
     std::string text;
 
-    if (place.workspace.has_value()) text += " [workspace " + std::to_string(*place.workspace) + "]";
+    if (place.workspace.has_value()) text += words.workspace + std::to_string(*place.workspace) + "]";
     if (place.frame.has_value())
-        text += " [at " + std::to_string(place.frame->x) + "," + std::to_string(place.frame->y) + " " + std::to_string(place.frame->width) + "x" + std::to_string(place.frame->height) + "]";
+        text += words.at + std::to_string(place.frame->x) + "," + std::to_string(place.frame->y) + " " + std::to_string(place.frame->width) + "x" + std::to_string(place.frame->height) + "]";
     return text;
 }
 
-static void pane(std::vector<std::string>& lines, const std::string& label, const xscene::scene::Pane& pane)
+static void pane(const Words& words, std::vector<std::string>& lines, const std::string& label, const xscene::scene::Pane& pane)
 {
-    lines.push_back(label + (pane.cwd.empty() ? "" : " in " + xscene::scene::printable(pane.cwd)));
+    lines.push_back(label + (pane.cwd.empty() ? "" : words.in + xscene::scene::printable(pane.cwd)));
     for (const std::string& command: pane.run)
-        lines.push_back("      run: " + xscene::scene::printable(command));
+        lines.push_back(words.run + xscene::scene::printable(command));
 }
 
-static void tab(std::vector<std::string>& lines, const std::string& label, const xscene::scene::Tab& tab)
+static void tab(const Words& words, std::vector<std::string>& lines, const std::string& label, const xscene::scene::Tab& tab)
 {
-    pane(lines, label + (tab.title.empty() ? "" : " \"" + xscene::scene::printable(tab.title) + "\""), tab.pane);
+    pane(words, lines, label + (tab.title.empty() ? "" : " \"" + xscene::scene::printable(tab.title) + "\""), tab.pane);
     for (const xscene::scene::SplitPane& split: tab.splits)
-        pane(lines, "    split " + xscene::scene::split_name(split.direction), split.pane);
+        pane(words, lines, split.direction == xscene::scene::SplitDirection::Down ? words.down : words.right, split.pane);
 }
 
 _nodiscard std::string xscene::scene::printable(std::string_view text)
@@ -75,12 +99,13 @@ _nodiscard std::string xscene::scene::printable(std::string_view text)
     return out;
 }
 
-_nodiscard std::vector<std::string> xscene::scene::describe_scene(const xscene::scene::Scene& scene)
+_nodiscard std::vector<std::string> xscene::scene::describe_scene(const xscene::scene::Scene& scene, const x::design::Language language)
 {
+    const Words& words = language == x::design::Language::Fr ? FRENCH : ENGLISH;
     std::vector<std::string> lines;
 
     if (!scene.description.empty()) lines.push_back(xscene::scene::printable(scene.description));
-    if (scene.closeOthers) lines.push_back("closes the other windows, asked first (kept: " + (scene.keep.empty() ? std::string("nothing more") : join(scene.keep, ", ")) + ")");
+    if (scene.closeOthers) lines.push_back(words.closes + (scene.keep.empty() ? std::string(words.nothing) : join(scene.keep, ", ")) + ")");
 
     // Terminals
     for (std::size_t i = 0; i < scene.terminals.size(); ++i) {
@@ -88,23 +113,23 @@ _nodiscard std::vector<std::string> xscene::scene::describe_scene(const xscene::
         std::string label = "terminal " + std::to_string(i + 1);
         if (!terminal.app.empty()) label += " (" + xscene::scene::printable(terminal.app) + ")";
         if (!terminal.tmux.empty()) label += " tmux " + xscene::scene::printable(terminal.tmux);
-        tab(lines, label + placement(terminal.place), terminal.main);
+        tab(words, lines, label + placement(words, terminal.place), terminal.main);
         for (const xscene::scene::Tab& next: terminal.tabs)
-            tab(lines, "    tab", next);
+            tab(words, lines, words.tab, next);
     }
 
     // Applications
     for (const xscene::scene::App& app: scene.apps) {
-        std::string line = "app " + xscene::scene::printable(app.id);
+        std::string line = words.app + xscene::scene::printable(app.id);
         for (const std::vector<std::string>* items: {&app.files, &app.urls, &app.args})
             if (!items->empty()) line += " " + join(*items, " ");
-        if (!app.cwd.empty()) line += " in " + xscene::scene::printable(app.cwd);
-        lines.push_back(line + placement(app.place));
+        if (!app.cwd.empty()) line += words.in + xscene::scene::printable(app.cwd);
+        lines.push_back(line + placement(words, app.place));
     }
 
     // Macros
     for (const xscene::scene::Macro& macro: scene.macros) {
-        lines.push_back("macro " + xscene::scene::printable(macro.name) + (macro.after.empty() ? "" : " (after " + xscene::scene::printable(macro.after) + ")"));
+        lines.push_back("macro " + xscene::scene::printable(macro.name) + (macro.after.empty() ? "" : words.after + xscene::scene::printable(macro.after) + ")"));
         for (const std::string& step: macro.keys)
             lines.push_back("      " + xscene::scene::printable(step));
     }

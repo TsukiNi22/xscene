@@ -27,12 +27,16 @@ File Description:
     #include <x/ui/widgets/basics.hpp>        // x::ui::Tone
     #include <x/design/Texts.hpp>             // x::design::Texts
     #include <x/ui/tray/Tray.hpp>             // x::ui::Tray
+    #include <QDragEnterEvent>                // QDragEnterEvent
     #include <QPlainTextEdit>                 // QPlainTextEdit
     #include <QListWidget>                    // QListWidget
     #include <QPushButton>                    // QPushButton
     #include <QCloseEvent>                    // QCloseEvent
     #include <string_view>                    // std::string_view
+    #include <QDropEvent>                     // QDropEvent
     #include <functional>                     // std::function
+    #include <QMimeData>                      // QMimeData
+    #include <QLineEdit>                      // QLineEdit
     #include <QString>                        // QString
     #include <QWidget>                        // QWidget
     #include <QAction>                        // QAction
@@ -56,7 +60,12 @@ class MainWindow: public QWidget {
     private:
         xscene::manage::Manager& _manager;
         x::design::Texts _texts;
+        QLineEdit* _search = nullptr;
         QListWidget* _scenes = nullptr;
+        QWidget* _shown = nullptr; // the chosen scene: title, details, actions
+        QWidget* _empty = nullptr; // instead, when there is none
+        QWidget* _start = nullptr; // the first actions, only without any scene
+        QLabel* _emptyText = nullptr;
         QPlainTextEdit* _details = nullptr;
         QLabel* _title = nullptr;
         std::vector<QPushButton*> _buttons; // disabled while a scene loads
@@ -71,7 +80,13 @@ class MainWindow: public QWidget {
 
         // ---------- Pre-Function -------- //
         void build_(void);
+        void shortcuts_(void);
         void refresh_(void); // read the scenes again, the chosen one kept
+        void filter_(void); // only the names holding what is searched
+        void present_(const bool empty); // the scene panel, or the empty one
+        void menu_(const QPoint& at); // of the list
+        void restoreGeometry_(void);
+        void saveGeometry_(void) const;
         void select_(void); // details of the chosen scene
         void entries_(void); // actions of the tray
         void busy_(const bool loading);
@@ -91,6 +106,7 @@ class MainWindow: public QWidget {
         void create_(void);
         void edit_(const std::string& name);
         void import_(void);
+        void importFile_(const QString& path);
         void remove_(const std::string& name);
 
         // ------------ Function ---------- //
@@ -100,6 +116,8 @@ class MainWindow: public QWidget {
         // ---------- Pre-Function -------- //
         void closeEvent(QCloseEvent* event) override; // hidden in the tray when there is one
         void changeEvent(QEvent* event) override; // a file edited elsewhere is read again
+        void dragEnterEvent(QDragEnterEvent* event) override;
+        void dropEvent(QDropEvent* event) override; // a scene file, imported
 
     public:
         // ---------- Pre-Function -------- //
@@ -109,6 +127,9 @@ class MainWindow: public QWidget {
 
         // ---------- Constructor --------- //
         MainWindow(xscene::manage::Manager& manager, const x::design::Texts& texts, QWidget* parent = nullptr);
+
+        // ----------- Destructor --------- //
+        ~MainWindow(void) override; // size and place kept
 };
 
 } // namespace end

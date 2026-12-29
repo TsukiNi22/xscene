@@ -251,6 +251,6 @@ void xscene::Xscene::interface_(xscene::manage::Manager& manager)
     const x::term::Capabilities capabilities = x::term::detect_capabilities("XSCENE_TTY");
     const x::term::Theme theme = manager.settings().theme == "light" ? x::term::light_theme() : x::term::dark_theme();
     const std::unique_ptr<x::term::ITerminal> terminal = x::term::make_terminal();
-    xscene::ui::tty::Tty tty(manager, x::term::fit_theme(theme, capabilities));
+    xscene::ui::tty::Tty tty(manager, x::term::fit_theme(theme, capabilities), x::design::resolve_language("auto"));
     tty.run(*terminal, capabilities);
 }

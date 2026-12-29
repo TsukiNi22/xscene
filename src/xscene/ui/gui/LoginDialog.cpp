@@ -30,6 +30,7 @@ File Description:
 #include <QTimer>
 #include <chrono>
 #include <string>
+#include <QFont>
 
 static constexpr int LOGIN_WIDTH = 420;
 static constexpr std::chrono::milliseconds SECOND{1000};
@@ -57,7 +58,10 @@ void xscene::ui::gui::LoginDialog::build_(void)
     for (const std::string& name: this->_manager.settings().loginClose)
         names += (names.empty() ? "" : ", ") + name;
     this->setWindowTitle(QString::fromStdString(this->_texts.get("gui.login.title")));
-    this->_summary = x::ui::make_label(QString(), x::ui::Role::Subtitle, this);
+    this->_summary = x::ui::make_label(QString(), x::ui::Role::Body, this);
+    QFont bold = this->_summary->font();
+    bold.setBold(true);
+    this->_summary->setFont(bold);
     QLabel* rules = x::ui::make_label(QString::fromStdString(this->_texts.get("gui.login.rules", {{"names", names}})), x::ui::Role::Muted, this);
     rules->setTextFormat(Qt::PlainText); // a name of the settings is never read as markup
     rules->setWordWrap(true);

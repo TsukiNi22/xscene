@@ -32,9 +32,9 @@ static void press(xscene::ui::tty::Tty& tty, const std::initializer_list<std::st
         tty.handle(*x::term::parse_key(key));
 }
 
-static std::string screen(xscene::ui::tty::Tty& tty)
+static std::string screen(xscene::ui::tty::Tty& tty, const int columns = 100)
 {
-    x::term::Grid grid(x::term::Size{100, 24});
+    x::term::Grid grid(x::term::Size{columns, 24});
 
     (void)tty.draw(grid);
     return grid.plain();
@@ -230,4 +230,84 @@ TEST(Tty, TheSessionOfBeforeARestartIsOfferedOnce)
     EXPECT_FALSE(shows(tty, "before the restart"));
     EXPECT_TRUE(bench.launcher.started.empty());
     EXPECT_TRUE(bench.manager.previousSession().has_value()); // still there for "xscene restore"
+}
+
+TEST(Tty, AnEmptyListSaysWhatASceneIsAndHowToStart)
+{
+    xscene::testing::ManagerBench bench;
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+
+    tty.refresh();
+    EXPECT_TRUE(shows(tty, "No scene yet"));
+    EXPECT_TRUE(shows(tty, "s: snapshot what is open"));
+    EXPECT_TRUE(shows(tty, "n: write one"));
+}
+
+TEST(Tty, TheFilterKeepsTheMatchingScenes)
+{
+    xscene::testing::ManagerBench bench;
+
+    bench.manager.create("alpha");
+    bench.manager.create("zulu");
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+    tty.refresh();
+    press(tty, {"/", "u", "l"});
+    EXPECT_TRUE(shows(tty, "zulu"));
+    EXPECT_FALSE(shows(tty, "alpha"));
+    press(tty, {"enter", "escape"}); // the filter first, not the interface
+    EXPECT_TRUE(shows(tty, "alpha"));
+    EXPECT_FALSE(tty.done());
+    press(tty, {"escape"});
+    EXPECT_TRUE(tty.done());
+}
+
+TEST(Tty, TheKeysAreListedOnDemand)
+{
+    xscene::testing::ManagerBench bench;
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+
+    tty.refresh();
+    press(tty, {"?"});
+    EXPECT_TRUE(shows(tty, "s - save what is open as a scene"));
+    press(tty, {"q"}); // closes the help only
+    EXPECT_FALSE(shows(tty, "s - save what is open as a scene"));
+    EXPECT_FALSE(tty.done());
+}
+
+TEST(Tty, ALongSceneIsReadToItsEndAndNothingOfItIsCut)
+{
+    xscene::testing::ManagerBench bench;
+    std::string content;
+
+    for (int i = 0; i < 40; ++i)
+        content += "[[app]]\nid = \"editor" + std::to_string(i) + "\"\n";
+    content += "[[app]]\nid = \"head-" + std::string(80, 'x') + "-tail\"\n";
+    bench.manager.create("work");
+    bench.write("work", content);
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme());
+    tty.refresh();
+    EXPECT_FALSE(shows(tty, "-tail"));
+
+    press(tty, {"tab", "end"});
+    const std::string end = screen(tty, 80);
+    EXPECT_NE(end.find("head-"), std::string::npos);
+    EXPECT_NE(end.find("-tail"), std::string::npos);
+    press(tty, {"home"});
+    EXPECT_TRUE(shows(tty, "editor0"));
+}
+
+TEST(Tty, AFrenchTerminalSpeaksFrench)
+{
+    xscene::testing::ManagerBench bench;
+    xscene::ui::tty::Tty tty(bench.manager, x::term::dark_theme(), x::design::Language::Fr);
+
+    tty.refresh();
+    EXPECT_TRUE(shows(tty, "aucune : n"));
+    EXPECT_TRUE(shows(tty, "capturer"));
+    bench.manager.create("work");
+    bench.write("work");
+    tty.refresh();
+    EXPECT_TRUE(shows(tty, "(modifiée)"));
+    EXPECT_TRUE(shows(tty, "application editor"));
+    EXPECT_TRUE(shows(tty, "charger"));
 }
