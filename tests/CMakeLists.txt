@@ -95,6 +95,7 @@ if(XSCENE_GUI)
         xscene/ui/gui/LoginDialog.cpp
         xscene/ui/gui/lsan.cpp
         xscene/ui/gui/RecordDialog.cpp
+        xscene/ui/gui/shots.cpp
     )
 endif()
 
